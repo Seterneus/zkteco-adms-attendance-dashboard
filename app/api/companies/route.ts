@@ -12,8 +12,11 @@ export async function GET() {
     const result = await db.execute(`
       SELECT c.id, c.name, c.slug, c.email, c.phone, c.country, c.timezone, c.status,
              c.plan, c.created_at,
+             (SELECT u.name FROM users u WHERE u.company_id=c.id AND u.role='company_admin' AND u.deleted_at IS NULL ORDER BY u.created_at ASC LIMIT 1) AS admin_name,
              (SELECT u.email FROM users u WHERE u.company_id=c.id AND u.role='company_admin' AND u.deleted_at IS NULL ORDER BY u.created_at ASC LIMIT 1) AS admin_email,
              (SELECT u.status FROM users u WHERE u.company_id=c.id AND u.role='company_admin' AND u.deleted_at IS NULL ORDER BY u.created_at ASC LIMIT 1) AS admin_status,
+             (SELECT b.name FROM branches b WHERE b.company_id=c.id AND b.deleted_at IS NULL ORDER BY b.created_at ASC LIMIT 1) AS branch_name,
+             (SELECT b.city FROM branches b WHERE b.company_id=c.id AND b.deleted_at IS NULL ORDER BY b.created_at ASC LIMIT 1) AS branch_city,
              (SELECT COUNT(*) FROM branches b WHERE b.company_id = c.id AND b.deleted_at IS NULL) AS branches_count,
              (SELECT COUNT(*) FROM employees e WHERE e.company_id = c.id AND e.deleted_at IS NULL) AS employees_count,
              (SELECT COUNT(*) FROM devices d WHERE d.company_id = c.id AND d.deleted_at IS NULL) AS devices_count
@@ -64,3 +67,4 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "???? ????? ??????." }, { status: 503 });
   }
 }
+
