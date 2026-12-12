@@ -6,7 +6,7 @@ import { isPlatformAdmin } from "@/lib/session";
 export const runtime = "nodejs";
 
 export async function GET() {
-  if (!(await isPlatformAdmin())) return NextResponse.json({ error: "???? ????? ???? ??????." }, { status: 401 });
+  if (!(await isPlatformAdmin())) return NextResponse.json({ error: "يلزم تسجيل دخول الأدمن." }, { status: 401 });
   try {
     const db = getDb();
     const result = await db.execute(`
@@ -24,14 +24,14 @@ export async function GET() {
     `);
     return NextResponse.json({ companies: result.rows });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "???? ????? ???????." }, { status: 503 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر تحميل الشركات." }, { status: 503 });
   }
 }
 
 export async function POST(request: Request) {
-  if (!(await isPlatformAdmin())) return NextResponse.json({ error: "???? ????? ???? ??????." }, { status: 401 });
+  if (!(await isPlatformAdmin())) return NextResponse.json({ error: "يلزم تسجيل دخول الأدمن." }, { status: 401 });
   let body: Record<string, unknown>;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "?????? ????? ??? ?????." }, { status: 400 }); }
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "بيانات الطلب غير صالحة." }, { status: 400 }); }
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
@@ -42,11 +42,11 @@ export async function POST(request: Request) {
   const branchName = typeof body.branchName === "string" ? body.branchName.trim() : "";
   const branchCity = typeof body.branchCity === "string" ? body.branchCity.trim() : "";
   const plan = typeof body.plan === "string" && ["trial", "starter", "business", "enterprise"].includes(body.plan) ? body.plan : "trial";
-  if (name.length < 2 || name.length > 120) return NextResponse.json({ error: "??? ?????? ????? (?? ????? ??? 120)." }, { status: 400 });
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "???? ?????? ?????????? ??? ?????." }, { status: 400 });
-  if (companyAdminName.length < 2) return NextResponse.json({ error: "???? ??? ???? ??????." }, { status: 400 });
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(companyAdminEmail)) return NextResponse.json({ error: "???? ?????? ?????? ????? ??????." }, { status: 400 });
-  if (branchName.length < 2) return NextResponse.json({ error: "???? ??? ????? ???????." }, { status: 400 });
+  if (name.length < 2 || name.length > 120) return NextResponse.json({ error: "اسم الشركة مطلوب (من حرفين إلى 120)." }, { status: 400 });
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "صيغة البريد الإلكتروني غير صحيحة." }, { status: 400 });
+  if (companyAdminName.length < 2) return NextResponse.json({ error: "أدخل اسم مدير الشركة." }, { status: 400 });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(companyAdminEmail)) return NextResponse.json({ error: "أدخل بريدًا صحيحًا لمدير الشركة." }, { status: 400 });
+  if (branchName.length < 2) return NextResponse.json({ error: "أدخل اسم الفرع الرئيسي." }, { status: 400 });
   const slugBase = name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36) || "company";
   const id = randomUUID();
   const branchId = randomUUID();
@@ -64,7 +64,6 @@ export async function POST(request: Request) {
     ], "write");
     return NextResponse.json({ company: { id, name, slug, email: email || null, phone: phone || null, country: country || "Saudi Arabia", timezone, status: "active", plan, branches_count: 1, employees_count: 0, devices_count: 0, admin_email: companyAdminEmail, admin_status: "invited" }, admin: { name: companyAdminName, email: companyAdminEmail }, activationPath: `/activate?token=${inviteToken}` }, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "???? ????? ??????." }, { status: 503 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر إنشاء الشركة." }, { status: 503 });
   }
 }
-
