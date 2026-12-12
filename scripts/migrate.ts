@@ -63,6 +63,14 @@ const statements = [
     workdays TEXT NOT NULL DEFAULT '[0,1,2,3,4]', status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','archived')),
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS employee_shift_assignments (
+    id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id), employee_id TEXT NOT NULL,
+    shift_id TEXT NOT NULL, starts_on TEXT NOT NULL, ends_on TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    FOREIGN KEY (employee_id, company_id) REFERENCES employees(id, company_id),
+    FOREIGN KEY (shift_id, company_id) REFERENCES shifts(id, company_id),
+    UNIQUE(company_id, employee_id, starts_on)
+  )`,
   `CREATE TABLE IF NOT EXISTS attendance_events (
     id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id), employee_id TEXT REFERENCES employees(id),
     device_id TEXT REFERENCES devices(id), occurred_at TEXT NOT NULL, event_type TEXT NOT NULL DEFAULT 'punch',
@@ -90,6 +98,8 @@ const statements = [
   `CREATE INDEX IF NOT EXISTS idx_devices_company_branch ON devices(company_id, branch_id, status)`,
   `CREATE INDEX IF NOT EXISTS idx_events_company_time ON attendance_events(company_id, occurred_at)`,
   `CREATE INDEX IF NOT EXISTS idx_events_employee_time ON attendance_events(company_id, employee_id, occurred_at)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_shifts_id_company ON shifts(id, company_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_shift_assignments_employee_date ON employee_shift_assignments(company_id, employee_id, starts_on, ends_on)`,
   `CREATE INDEX IF NOT EXISTS idx_leave_company_status ON leave_requests(company_id, status, starts_on)`,
 ];
 

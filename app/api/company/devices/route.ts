@@ -9,7 +9,7 @@ const protocols = new Set(["zkteco_adms", "hikvision_isup", "hikvision_isapi", "
 
 export async function GET() {
   const session = await getCompanySession();
-  if (!session) return NextResponse.json({ error: "???? ????? ?????? ??? ??????." }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "سجّل الدخول إلى حساب الشركة أولًا." }, { status: 401 });
   try {
     const result = await getDb().execute({
       sql: `SELECT d.id, d.serial_number, d.name, d.model, d.protocol, d.last_seen_at, d.status, d.branch_id,
@@ -21,28 +21,28 @@ export async function GET() {
     });
     return NextResponse.json({ devices: result.rows });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "???? ????? ???????." }, { status: 503 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 503 });
   }
 }
 
 export async function POST(request: Request) {
   const session = await getCompanySession();
-  if (!session) return NextResponse.json({ error: "???? ????? ?????? ??? ??????." }, { status: 401 });
-  if (!["company_admin", "hr"].includes(session.role)) return NextResponse.json({ error: "?? ???? ?????? ????? ???????." }, { status: 403 });
+  if (!session) return NextResponse.json({ error: "سجّل الدخول إلى حساب الشركة أولًا." }, { status: 401 });
+  if (!["company_admin", "hr"].includes(session.role)) return NextResponse.json({ error: "ليس لديك صلاحية لإدارة الأجهزة." }, { status: 403 });
   let body: Record<string, unknown>;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "???? ????? ??? ?????." }, { status: 400 }); }
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 400 }); }
   const serialNumber = typeof body.serialNumber === "string" ? body.serialNumber.trim() : "";
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const model = typeof body.model === "string" ? body.model.trim() : "";
   const branchId = typeof body.branchId === "string" ? body.branchId.trim() : "";
   const protocol = typeof body.protocol === "string" ? body.protocol : "";
-  if (serialNumber.length < 2 || serialNumber.length > 100) return NextResponse.json({ error: "???? ????? ???????? ??????." }, { status: 400 });
-  if (!branchId) return NextResponse.json({ error: "???? ?????." }, { status: 400 });
-  if (!protocols.has(protocol)) return NextResponse.json({ error: "??? ????? ??? ?????." }, { status: 400 });
+  if (serialNumber.length < 2 || serialNumber.length > 100) return NextResponse.json({ error: "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 400 });
+  if (!branchId) return NextResponse.json({ error: "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 400 });
+  if (!protocols.has(protocol)) return NextResponse.json({ error: "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 400 });
   const db = getDb();
   try {
     const branch = await db.execute({ sql: `SELECT id, name, code FROM branches WHERE id=? AND company_id=? AND deleted_at IS NULL AND status='active'`, args: [branchId, session.companyId] });
-    if (!branch.rows.length) return NextResponse.json({ error: "????? ??? ????? ?? ??? ???." }, { status: 400 });
+    if (!branch.rows.length) return NextResponse.json({ error: "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 400 });
     const id = randomUUID();
     const ingestToken = `zt_${randomBytes(32).toString("base64url")}`;
     await db.batch([
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     ], "write");
     return NextResponse.json({ device: { id, serial_number: serialNumber, name: name || null, model: model || null, protocol, status: "offline", branch_id: branchId, branch_name: branch.rows[0].name, branch_code: branch.rows[0].code }, ingestToken }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "???? ??? ??????.";
-    return NextResponse.json({ error: message.includes("UNIQUE") ? "??? ????? ???????? ???? ??????." : message }, { status: message.includes("UNIQUE") ? 409 : 503 });
+    const message = error instanceof Error ? error.message : "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة.";
+    return NextResponse.json({ error: message.includes("UNIQUE") ? "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." : message }, { status: message.includes("UNIQUE") ? 409 : 503 });
   }
 }

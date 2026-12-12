@@ -8,10 +8,10 @@ type IncomingEvent = { employeeCode?: unknown; occurredAt?: unknown; eventType?:
 
 export async function POST(request: Request) {
   const bearer = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-  if (!bearer || bearer.length < 30 || bearer.length > 200) return NextResponse.json({ error: "????? ?????? ????? ?? ??? ????." }, { status: 401 });
+  if (!bearer || bearer.length < 30 || bearer.length > 200) return NextResponse.json({ error: "أرسل مفتاح الجهاز في ترويسة Authorization." }, { status: 401 });
   let body: { events?: unknown };
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "???? JSON ??? ?????." }, { status: 400 }); }
-  if (!Array.isArray(body.events) || body.events.length < 1 || body.events.length > 250) return NextResponse.json({ error: "???? ?? 1 ??? 250 ???? ?? ?????." }, { status: 400 });
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "صيغة JSON غير صالحة." }, { status: 400 }); }
+  if (!Array.isArray(body.events) || body.events.length < 1 || body.events.length > 250) return NextResponse.json({ error: "أرسل من 1 إلى 250 حدثًا في كل طلب." }, { status: 400 });
 
   try {
     const db = getDb();
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     const key = keyResult.rows[0];
     const expected = key ? Buffer.from(String(key.token_hash), "hex") : Buffer.alloc(32);
     const actual = Buffer.from(digest, "hex");
-    if (!key || expected.length !== actual.length || !timingSafeEqual(expected, actual)) return NextResponse.json({ error: "????? ?????? ??? ???? ?? ?? ??????." }, { status: 401 });
+    if (!key || expected.length !== actual.length || !timingSafeEqual(expected, actual)) return NextResponse.json({ error: "مفتاح الجهاز غير صحيح أو تم إلغاؤه." }, { status: 401 });
 
     const companyId = String(key.company_id);
     const deviceId = String(key.device_id);
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       const code = typeof item?.employeeCode === "string" ? item.employeeCode.trim() : "";
       const dateValue = typeof item?.occurredAt === "string" ? item.occurredAt.trim() : "";
       const timestamp = Date.parse(dateValue);
-      if (!code || code.length > 40 || !dateValue || !Number.isFinite(timestamp) || !/[zZ]|[+-]\d\d:\d\d$/.test(dateValue)) return NextResponse.json({ error: "?? ???? ????? employeeCode ?????? ?????? ISO 8601 ????? ????? ?????." }, { status: 400 });
+      if (!code || code.length > 40 || !dateValue || !Number.isFinite(timestamp) || !/[zZ]|[+-]\d\d:\d\d$/.test(dateValue)) return NextResponse.json({ error: "أرسل employeeCode ووقتًا بصيغة ISO 8601 يتضمن المنطقة الزمنية." }, { status: 400 });
       const type = typeof item.eventType === "string" ? item.eventType.trim().slice(0, 40) : "punch";
       const verifyMode = typeof item.verifyMode === "string" ? item.verifyMode.trim().slice(0, 40) : null;
       parsed.push({ code, at: new Date(timestamp).toISOString(), type: type || "punch", verifyMode });
@@ -43,20 +43,21 @@ export async function POST(request: Request) {
       args: [companyId, ...uniqueCodes],
     });
     const employeeIds = new Map(employees.rows.map(employee => [String(employee.employee_code), String(employee.id)]));
-    let inserted = 0;
     let unknownEmployees = 0;
+    const writes: Array<{ sql: string; args: Array<string | null> }> = [];
     for (const event of parsed) {
       const employeeId = employeeIds.get(event.code);
       if (!employeeId) { unknownEmployees++; continue; }
-      const result = await db.execute({
+      writes.push({
         sql: `INSERT OR IGNORE INTO attendance_events (id, company_id, employee_id, device_id, occurred_at, event_type, verify_mode) VALUES (?, ?, ?, ?, ?, ?, ?)`,
         args: [randomUUID(), companyId, employeeId, deviceId, event.at, event.type, event.verifyMode],
       });
-      inserted += Number(result.rowsAffected || 0);
     }
+    const writeResults = writes.length ? await db.batch(writes, "write") : [];
+    const inserted = writeResults.reduce((count, result) => count + Number(result.rowsAffected || 0), 0);
     await db.execute({ sql: `UPDATE devices SET last_seen_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'), status='online', updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND company_id=?`, args: [deviceId, companyId] });
     return NextResponse.json({ accepted: parsed.length, inserted, duplicates: parsed.length - inserted - unknownEmployees, unknownEmployees });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "???? ??????? ???????." }, { status: 503 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 503 });
   }
 }

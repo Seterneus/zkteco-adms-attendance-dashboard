@@ -3,12 +3,12 @@ import { createSession, sessionCookie, sessionDuration, verifyPassword } from "@
 
 export async function POST(request: Request) {
   let body: { email?: unknown; password?: unknown };
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "?????? ????? ??? ?????." }, { status: 400 }); }
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "صيغة البيانات غير صالحة." }, { status: 400 }); }
   if (typeof body.email !== "string" || typeof body.password !== "string") {
-    return NextResponse.json({ error: "???? ?????? ?????????? ????? ??????." }, { status: 400 });
+    return NextResponse.json({ error: "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 400 });
   }
   try {
-    if (!verifyPassword(body.email, body.password)) return NextResponse.json({ error: "?????? ?????? ??? ?????." }, { status: 401 });
+    if (!verifyPassword(body.email, body.password)) return NextResponse.json({ error: "بيانات تسجيل الدخول غير صحيحة." }, { status: 401 });
     const session = createSession();
     const response = NextResponse.json({ ok: true });
     response.cookies.set(sessionCookie, session.value, {
@@ -17,6 +17,6 @@ export async function POST(request: Request) {
     });
     return response;
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "???? ????? ??????." }, { status: 503 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 503 });
   }
 }

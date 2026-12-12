@@ -1,13 +1,22 @@
 # ZIGTech Time Attendance
 
-SaaS foundation for ZIGTech attendance management. The current slice includes platform-admin sign-in, company provisioning, one-time admin activation, company login, and company-scoped branch and employee directories.
+Multi-company attendance management with Arabic right-to-left screens, English API support, tenant-scoped data, and a Vercel + Turso deployment option.
+
+## Current capabilities
+
+- Platform administrator can create companies, manage company and main-branch details, change a company administrator password, and issue activation links.
+- Company administrators activate accounts through a one-time link, set a password, and manage branches, employee records, shifts, device records, leave, and attendance.
+- Import up to 500 employees in one batch. The company workspace provides a CSV template and accepts Arabic or English column names.
+- Assign shifts by effective date; calculate daily attendance, lateness, early departure, overtime, leave, rest days, and missing shift assignment in the company timezone.
+- Export daily CSV and Excel, print or save a branded daily PDF, and download a monthly Excel report.
+- Device event ingestion accepts up to 250 normalized events per request, authenticates per-device keys, deduplicates punches, and rejects unknown employees.
+- Data is tenant-scoped in database queries and uses foreign keys to keep company, branch, device, employee, shift, and event records aligned.
 
 ## Run locally
 
 1. Install Node.js 20 or newer.
-2. Create a Turso database and an auth token.
-3. Copy `.env.example` to `.env.local` and set the database URL, token, platform-admin email/password, and a random `SESSION_SECRET` of at least 32 characters.
-4. Install packages and initialize the database:
+2. Copy `.env.example` to `.env.local` and set the Turso URL/token, platform admin credentials, and a random `SESSION_SECRET` of at least 32 characters.
+3. Run:
 
    ```sh
    npm install
@@ -15,38 +24,20 @@ SaaS foundation for ZIGTech attendance management. The current slice includes pl
    npm run dev
    ```
 
-5. Open `http://localhost:3000` and sign in with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` values.
+4. Open `http://localhost:3000` and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
-The migration is safe to rerun. It creates the tenant, invitation, user, branch, employee, device, device-ingest key, shift, attendance-event, leave, and audit-log tables and indexes. It does not add sample companies or employees. When the platform admin creates a company, the page returns a one-time activation link for the first company administrator; copy and send it to them manually. The link expires after seven days. Email delivery will be added with the notification service.
+The migration is safe to rerun and does not create sample companies or employees. For local SQLite testing, use a `TURSO_DATABASE_URL` such as `file:./local.db` and any non-empty local `TURSO_AUTH_TOKEN`.
 
-## Company operations
+## Company activation email
 
-After a company administrator signs in, open **Devices & attendance** from the company workspace. The operations screen supports branch-bound device registration, shifts, and a daily first/last-punch CSV report in the company timezone.
+Set `RESEND_API_KEY` and a verified `EMAIL_FROM` sender to email activation links through Resend. Without these values, the admin dashboard shows the one-time link to copy and send manually. Activation links expire after seven days and can be used once. Never put provider keys in client code or commit `.env.local`.
 
-Device registration issues a one-time bearer key for a trusted gateway. A gateway can post normalized events to `POST /api/device/events` with `Authorization: Bearer <device-key>` and a JSON body like:
+## Device connectivity
 
-```json
-{
-  "events": [
-    { "employeeCode": "EMP-001", "occurredAt": "2026-12-12T08:01:00+03:00", "eventType": "punch", "verifyMode": "fingerprint" }
-  ]
-}
-```
+Registering a terminal does not connect it automatically. A trusted gateway must read the device using a supported vendor protocol and send normalized events to `POST /api/device/events` with `Authorization: Bearer <device-key>`. The JSON endpoint is not a native ZKTeco ADMS or Hikvision ISUP listener.
 
-The endpoint accepts 1-250 events per request, maps employee codes inside the device's own company, ignores duplicate punches, and rejects unknown or revoked keys. Keep the key only in the trusted gateway; it is shown once when the device is created.
-
-Registration is not the same as a live device connection. ZKTeco ADMS devices need the public server address and device-side ADMS settings configured. Hikvision ISUP devices need a compatible ISUP server/SDK for the exact model; Hikvision ISAPI may instead require a model-specific polling connector. A gateway must translate the vendor protocol into the normalized endpoint above. Do not point a device directly at the JSON endpoint unless its firmware supports this request format.
+Vercel hosts the web application and request APIs; it does not keep the persistent TCP listener needed by native ADMS/ISUP protocols. For branch LAN polling, a separately installed connector is required. ZKTeco and Hikvision connectors on other project branches are experimental and need model-specific validation on real terminals before use. Keep each device key only on its trusted gateway and revoke it if exposed.
 
 ## Deploy to Vercel
 
-Import this project into Vercel, add the same environment variables to the Production environment, and deploy. Run `npm run db:migrate` once against the production Turso database before opening the app. Keep the Turso auth token, admin password, and session secret in environment variables; do not commit `.env.local`.
-
-## Tenant isolation
-
-Tenant-owned tables carry `company_id`; child records use foreign keys, company-scoped unique keys, and company-leading indexes. Every tenant API must authenticate a company user and derive `company_id` from that authenticated session. Never accept a tenant ID from an untrusted request as the authorization boundary. The current platform-admin endpoints are restricted to the signed platform-admin session.
-
-## Next implementation slices
-
-1. Add employee import/editing, shifts, device registration, and ADMS ingestion.
-2. Add tenant roles and scoped pages for HR and branch managers.
-3. Calculate attendance and leave, then add exports and subscription/billing controls.
+Connect this repository to Vercel, configure the environment variables for the intended environment, then deploy. Run `npm run db:migrate` against the target Turso database before using the app. Keep production data separate from test data. The platform admin email/password, database token, session secret, and optional email provider key must remain server-side environment variables.

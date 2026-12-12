@@ -2,11 +2,12 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { isPlatformAdmin } from "@/lib/session";
+import { sendActivationEmail } from "@/lib/activation-email";
 
 export const runtime = "nodejs";
 
 export async function POST(_request: Request, context: { params: Promise<{ companyId: string }> }) {
-  if (!(await isPlatformAdmin())) return NextResponse.json({ error: "???? ????? ???? ??????." }, { status: 401 });
+  if (!(await isPlatformAdmin())) return NextResponse.json({ error: "تعذر تفعيل الحساب." }, { status: 401 });
   const { companyId } = await context.params;
   const db = getDb();
   try {
@@ -15,8 +16,8 @@ export async function POST(_request: Request, context: { params: Promise<{ compa
       args: [companyId],
     });
     const admin = result.rows[0];
-    if (!admin) return NextResponse.json({ error: "?? ???? ???? ???? ???? ??????." }, { status: 404 });
-    if (admin.status !== "invited") return NextResponse.json({ error: "???? ???? ?????? ??? ???? ?????? ??????." }, { status: 409 });
+    if (!admin) return NextResponse.json({ error: "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 404 });
+    if (admin.status !== "invited") return NextResponse.json({ error: "لم يتم العثور على مسؤول الشركة." }, { status: 409 });
     const token = randomBytes(32).toString("base64url");
     const hash = createHash("sha256").update(token).digest("hex");
     const statements = [
@@ -24,8 +25,11 @@ export async function POST(_request: Request, context: { params: Promise<{ compa
       { sql: `INSERT INTO user_invitations (id, company_id, user_id, token_hash, expires_at) VALUES (?, ?, ?, ?, datetime('now', '+7 days'))`, args: [randomUUID(), companyId, admin.id, hash] },
     ];
     await db.batch(statements, "write");
-    return NextResponse.json({ activationPath: `/activate?token=${token}`, admin: { name: admin.name, email: admin.email } });
+    const activationPath = `/activate?token=${token}`;
+    const activationUrl = new URL(activationPath, _request.url).toString();
+    const emailDelivery = await sendActivationEmail({ email: String(admin.email), name: String(admin.name), activationUrl }).catch(() => ({ sent: false as const, reason: "provider_error" as const }));
+    return NextResponse.json({ activationPath, admin: { name: admin.name, email: admin.email }, emailSent: emailDelivery.sent });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "???? ????? ???? ??????." }, { status: 503 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر تفعيل الحساب." }, { status: 503 });
   }
 }

@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { isPlatformAdmin } from "@/lib/session";
+import { sendActivationEmail } from "@/lib/activation-email";
 
 export const runtime = "nodejs";
 
@@ -62,7 +63,10 @@ export async function POST(request: Request) {
       { sql: `INSERT INTO users (id, company_id, name, email, role, status) VALUES (?, ?, ?, ?, 'company_admin', 'invited')`, args: [adminId, id, companyAdminName, companyAdminEmail] },
       { sql: `INSERT INTO user_invitations (id, company_id, user_id, token_hash, expires_at) VALUES (?, ?, ?, ?, datetime('now', '+7 days'))`, args: [randomUUID(), id, adminId, inviteHash] },
     ], "write");
-    return NextResponse.json({ company: { id, name, slug, email: email || null, phone: phone || null, country: country || "Saudi Arabia", timezone, status: "active", plan, branches_count: 1, employees_count: 0, devices_count: 0, admin_email: companyAdminEmail, admin_status: "invited" }, admin: { name: companyAdminName, email: companyAdminEmail }, activationPath: `/activate?token=${inviteToken}` }, { status: 201 });
+    const activationPath = `/activate?token=${inviteToken}`;
+    const activationUrl = new URL(activationPath, request.url).toString();
+    const emailDelivery = await sendActivationEmail({ email: companyAdminEmail, name: companyAdminName, activationUrl }).catch(() => ({ sent: false as const, reason: "provider_error" as const }));
+    return NextResponse.json({ company: { id, name, slug, email: email || null, phone: phone || null, country: country || "Saudi Arabia", timezone, status: "active", plan, branches_count: 1, employees_count: 0, devices_count: 0, admin_email: companyAdminEmail, admin_status: "invited" }, admin: { name: companyAdminName, email: companyAdminEmail }, activationPath, emailSent: emailDelivery.sent }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر إنشاء الشركة." }, { status: 503 });
   }

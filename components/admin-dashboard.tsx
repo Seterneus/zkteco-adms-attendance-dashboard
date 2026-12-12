@@ -52,7 +52,7 @@ export default function AdminDashboard() {
       if (!response.ok) throw new Error(body.error || "تعذر إنشاء الشركة.");
       setCompanies(current => [body.company as Company, ...current]);
       setActivationUrl(new URL(body.activationPath, window.location.origin).toString());
-      setNotice(`تم إنشاء ${body.company.name}. أرسل رابط التفعيل إلى مسؤول الشركة؛ الرابط صالح لمدة 7 أيام.`);
+      setNotice(body.emailSent ? `تم إنشاء ${body.company.name} وإرسال رابط التفعيل إلى ${body.admin.email}. الرابط صالح لمدة 7 أيام.` : `تم إنشاء ${body.company.name}. إعداد إرسال البريد غير مكتمل؛ انسخ الرابط وأرسله إلى مسؤول الشركة. الرابط صالح لمدة 7 أيام.`);
       setShowCreate(false);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر إنشاء الشركة."); }
     finally { setBusy(false); }
@@ -76,7 +76,7 @@ export default function AdminDashboard() {
       const response = await fetch("/api/companies/" + encodeURIComponent(company.id) + "/invite", { method: "POST" });
       const body = await response.json(); if (!response.ok) throw new Error(body.error || "تعذر إصدار رابط التفعيل.");
       setActivationUrl(new URL(body.activationPath, window.location.origin).toString());
-      setNotice("تم إصدار رابط تفعيل جديد. انسخه وأرسله لمسؤول الشركة؛ صالح 7 أيام.");
+      setNotice(body.emailSent ? `تم إرسال رابط تفعيل جديد إلى ${body.admin.email}. صالح لمدة 7 أيام.` : "تم إصدار رابط تفعيل جديد. إعداد البريد غير مكتمل؛ انسخه وأرسله لمسؤول الشركة. صالح لمدة 7 أيام.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر إصدار رابط التفعيل."); }
     finally { setBusy(false); }
   }
