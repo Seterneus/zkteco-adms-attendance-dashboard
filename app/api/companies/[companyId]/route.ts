@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { isPlatformAdmin } from "@/lib/session";
+import { hashPassword } from "@/lib/company-auth";
 
 export const runtime = "nodejs";
 
@@ -22,6 +23,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ compa
   const branchCity = typeof body.branchCity === "string" ? body.branchCity.trim() : "";
   const adminName = typeof body.adminName === "string" ? body.adminName.trim() : "";
   const adminEmail = typeof body.adminEmail === "string" ? body.adminEmail.trim().toLowerCase() : "";
+  const adminPassword = typeof body.adminPassword === "string" ? body.adminPassword : "";
 
   if (name.length < 2 || name.length > 120) return NextResponse.json({ error: "اسم الشركة مطلوب، وبحد أقصى 120 حرفًا." }, { status: 400 });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "البريد الإلكتروني للشركة غير صالح." }, { status: 400 });
@@ -30,6 +32,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ compa
   if (adminName.length < 2 || adminName.length > 120) return NextResponse.json({ error: "اسم مسؤول الشركة مطلوب." }, { status: 400 });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) return NextResponse.json({ error: "بريد مسؤول الشركة غير صالح." }, { status: 400 });
   if (!plans.has(plan)) return NextResponse.json({ error: "الباقة المحددة غير صالحة." }, { status: 400 });
+  if (adminPassword && (adminPassword.length < 8 || adminPassword.length > 128)) return NextResponse.json({ error: "كلمة المرور الجديدة يجب أن تكون من 8 إلى 128 حرفًا." }, { status: 400 });
   try { new Intl.DateTimeFormat("en", { timeZone: timezone }); }
   catch { return NextResponse.json({ error: "المنطقة الزمنية غير صالحة." }, { status: 400 }); }
 
@@ -37,11 +40,18 @@ export async function PATCH(request: Request, context: { params: Promise<{ compa
     const db = getDb();
     const exists = await db.execute({ sql: "SELECT id FROM companies WHERE id=? AND deleted_at IS NULL", args: [companyId] });
     if (!exists.rows.length) return NextResponse.json({ error: "الشركة غير موجودة." }, { status: 404 });
-    await db.batch([
+    const updates = [
       { sql: `UPDATE companies SET name=?, email=?, phone=?, country=?, timezone=?, plan=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND deleted_at IS NULL`, args: [name, email || null, phone || null, country, timezone, plan, companyId] },
       { sql: `UPDATE branches SET name=?, city=?, timezone=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=(SELECT id FROM branches WHERE company_id=? AND deleted_at IS NULL ORDER BY created_at ASC LIMIT 1) AND company_id=?`, args: [branchName, branchCity || null, timezone, companyId, companyId] },
       { sql: `UPDATE users SET name=?, email=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=(SELECT id FROM users WHERE company_id=? AND role='company_admin' AND deleted_at IS NULL ORDER BY created_at ASC LIMIT 1) AND company_id=?`, args: [adminName, adminEmail, companyId, companyId] },
-    ], "write");
+    ];
+    if (adminPassword) {
+      updates.push({
+        sql: `UPDATE users SET password_hash=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=(SELECT id FROM users WHERE company_id=? AND role='company_admin' AND deleted_at IS NULL ORDER BY created_at ASC LIMIT 1) AND company_id=?`,
+        args: [hashPassword(adminPassword), companyId, companyId],
+      });
+    }
+    await db.batch(updates, "write");
     return NextResponse.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "تعذر حفظ بيانات الشركة.";
