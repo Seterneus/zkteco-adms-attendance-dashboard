@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import { selectShiftPunches,shiftMetrics } from "../lib/shift-window";
+const night={start_time:"22:00",end_time:"06:00"};
+const day={start_time:"08:00",end_time:"17:00"};
+const minute=(p:string)=>Number(p.slice(11,13))*60+Number(p.slice(14,16));
+const local=(p:string)=>p.slice(0,10);
+const events=new Map([["2026-11-30",["2026-11-30T22:00:00"]],["2026-12-01",["2026-12-01T06:00:00","2026-12-01T08:00:00","2026-12-01T17:00:00"]]]);
+const first=selectShiftPunches("2026-11-30",night,null,day,events,minute);
+const second=selectShiftPunches("2026-12-01",day,night,null,events,minute);
+assert.equal(first.length,2);
+assert.equal(second.length,2);
+assert.equal(first[1],"2026-12-01T06:00:00");
+assert.equal(second[0],"2026-12-01T08:00:00");
+const m=shiftMetrics("2026-11-30",night,0,first,local,minute);
+assert.equal(m.late,0);assert.equal(m.early,0);assert.equal(m.overtime,0);
+const single=shiftMetrics("2026-11-30",night,0,[first[0],first[0]],local,minute);
+assert.equal(single.incomplete,true);assert.equal(single.last,null);assert.equal(single.overtime,null);
+console.log("PASS: overnight attribution, month boundary, deduplication and incomplete punch");
