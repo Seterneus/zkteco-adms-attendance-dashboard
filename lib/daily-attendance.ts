@@ -73,11 +73,13 @@ export async function dailyAttendance(db: ReturnType<typeof getDb>, companyId: s
       if (scheduledEnd <= scheduledStart) scheduledEnd += 1440;
       if (scheduledEnd > 1440 && first < scheduledStart) last += 1440;
       lateMinutes = Math.max(0, first - scheduledStart - Number(row.grace_minutes || 0));
-      earlyLeaveMinutes = Math.max(0, scheduledEnd - last);
-      overtimeMinutes = Math.max(0, last - scheduledEnd);
+      if (Number(row.punch_count) >= 2 && row.first_punch !== row.last_punch) {
+        earlyLeaveMinutes = Math.max(0, scheduledEnd - last);
+        overtimeMinutes = Math.max(0, last - scheduledEnd);
+      }
     }
     const status = leaveType ? "leave" : !isWorkday ? "day_off" : !hasShift ? "unassigned" : hasPunches ? "present" : "absent";
-    return { ...row, branch_id: row.branch_id, shift_id: row.shift_id, shift_start: row.shift_start, shift_end: row.shift_end, punch_count: Number(row.punch_count), status, is_workday: isWorkday, late_minutes: lateMinutes, early_leave_minutes: earlyLeaveMinutes, overtime_minutes: overtimeMinutes };
+    return { ...row, last_punch: Number(row.punch_count) < 2 || row.first_punch === row.last_punch ? null : row.last_punch, incomplete_punch: hasPunches && (Number(row.punch_count) < 2 || row.first_punch === row.last_punch), branch_id: row.branch_id, shift_id: row.shift_id, shift_start: row.shift_start, shift_end: row.shift_end, punch_count: Number(row.punch_count), status, is_workday: isWorkday, late_minutes: lateMinutes, early_leave_minutes: earlyLeaveMinutes, overtime_minutes: overtimeMinutes };
   });
   return attendance;
 }
