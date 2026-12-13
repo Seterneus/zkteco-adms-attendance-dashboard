@@ -21,7 +21,10 @@ jobs:
           import zipfile, xml.etree.ElementTree as E
           with zipfile.ZipFile('/tmp/zigtech-qa.xlsx') as z:
               assert z.testzip() is None
-              for n in z.namelist(): E.fromstring(z.read(n))
+              for n in z.namelist():
+                  if n.endswith(('.xml','.rels')): E.fromstring(z.read(n))
+              assert z.read('xl/media/logo.png').startswith(bytes.fromhex('89504e470d0a1a0a'))
+              assert 'xl/drawings/drawing1.xml' in z.namelist()
               ns={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
               root=E.fromstring(z.read('xl/worksheets/sheet1.xml'))
               assert len(root.findall('s:sheetData/s:row',ns))==106
