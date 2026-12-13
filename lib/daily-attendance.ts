@@ -87,7 +87,7 @@ export async function dailyAttendance(db: ReturnType<typeof getDb>, companyId: s
     const metrics=shiftMetrics(date,current,Number(row.grace_minutes||0),punches,p=>localDate(new Date(p),timezone),p=>minuteOfDay(p,timezone));
     const hasPunches=metrics.count>0;
     const status = leaveType ? "leave" : !isWorkday ? "day_off" : !hasShift ? "unassigned" : hasPunches ? "present" : "absent";
-    return { ...row, first_punch: metrics.first, last_punch: metrics.last, incomplete_punch: metrics.incomplete, punch_count: metrics.count, status, is_workday: isWorkday, late_minutes: metrics.late, early_leave_minutes: metrics.early, overtime_minutes: metrics.overtime };
+    return { ...row, branch_id: row.branch_id, shift_id: row.shift_id, shift_start: row.shift_start, shift_end: row.shift_end, employee_id: row.employee_id, first_punch: metrics.first, last_punch: metrics.last, incomplete_punch: metrics.incomplete, punch_count: metrics.count, status, is_workday: isWorkday, late_minutes: metrics.late, early_leave_minutes: metrics.early, overtime_minutes: metrics.overtime };
   });
   return attendance;
 }
