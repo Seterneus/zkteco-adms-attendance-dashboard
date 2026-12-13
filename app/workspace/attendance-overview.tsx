@@ -12,6 +12,9 @@ type Overview = {
   updatedAt: string;
   summary: Counts;
   scheduledPresent: number;
+  pending: number;
+  approvedLeave: number;
+  previous: Counts;
   week: Array<Counts & { date: string }>;
   branches: Array<{ id: string; name: string; present: number; total: number }>;
   devices: { online: number; total: number };
@@ -29,6 +32,9 @@ function ratioStyle(percent: number) {
 export default function AttendanceOverview({ branches }: { branches: ReadonlyArray<{ id: string; name: string; status: string }> }) {
   const { t, language } = useWorkspaceLanguage();
   const [branch, setBranch] = useState("");
+  const [refresh,setRefresh]=useState(0);
+  const [refreshing,setRefreshing]=useState(false);
+  const label=(ar:string,en:string)=>language==="ar"?ar:en;
   const [state, setState] = useState<{ branch: string; overview?: Overview; error?: boolean }>();
   const overview = state?.branch === branch ? state.overview : undefined;
   const failed = state?.branch === branch && state.error;
@@ -40,6 +46,7 @@ export default function AttendanceOverview({ branches }: { branches: ReadonlyArr
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
+      setRefreshing(true);
       try {
         const query = new URLSearchParams(branch ? { branch } : {});
         const result = await fetch("/api/company/overview?" + query, { signal: controller.signal, cache: "no-store" });
@@ -47,12 +54,13 @@ export default function AttendanceOverview({ branches }: { branches: ReadonlyArr
         const overview = await result.json() as Overview;
         if (!controller.signal.aborted) setState({ branch, overview });
       } catch {
-        if (!controller.signal.aborted) setState({ branch, error: true });
-      }
+        if (!controller.signal.aborted) setState(old=>old?.branch===branch&&old.overview?{...old,error:true}:{branch,error:true});
+      } finally {if(!controller.signal.aborted)setRefreshing(false);}
     }
     void load();
-    return () => controller.abort();
-  }, [branch]);
+    const interval=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},60000);
+    return () => {controller.abort();window.clearInterval(interval);};
+  }, [branch,refresh]);
 
   const time = (value: string, timezone: string) =>
     new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: timezone }).format(new Date(value));
@@ -69,7 +77,8 @@ export default function AttendanceOverview({ branches }: { branches: ReadonlyArr
           <option value="">{t("كل الفروع")}</option>
           {activeBranches.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
-        <Link className="button primary" href={activeBranches.length ? "/workspace/operations?view=devices&add=device" + (branch ? "&branch=" + encodeURIComponent(branch) : "") : "/workspace?view=branches"}>{t(activeBranches.length ? "إضافة جهاز" : "إضافة فرع")}</Link>
+        <Link className="button primary" href={activeBranches.length ? "/workspace/devices?add=device" + (branch ? "&branch=" + encodeURIComponent(branch) : "") : "/workspace/branches"}>{t(activeBranches.length ? "إضافة جهاز" : "إضافة فرع")}</Link>
+        <button className="button secondary" disabled={refreshing} onClick={()=>setRefresh(v=>v+1)}>{refreshing?label("جارٍ التحديث","Refreshing"):label("تحديث البيانات","Refresh")}</button>
       </div>
     </header>
     {failed && <p className="workspace-error" role="alert">{t("تعذر تحميل لوحة الحضور.")}</p>}
@@ -80,11 +89,16 @@ export default function AttendanceOverview({ branches }: { branches: ReadonlyArr
       const max = Math.max(1, ...overview.week.map(day => day.present + day.late));
       const parts = summary.present + summary.late + summary.absent;
       const attention = [
-        { label: "أجهزة لم تتصل مؤخرًا", value: devices.total - devices.online, href: "/workspace/operations?view=devices" },
-        { label: "بصمة واحدة بعد انتهاء الوردية", value: summary.singlePunch, href: "/workspace/operations?view=attendance" },
-        { label: "موظفون بلا وردية", value: summary.unassigned, href: "/workspace/operations?view=shifts" },
+        { label: "أجهزة لم تتصل مؤخرًا", value: devices.total - devices.online, href: "/workspace/devices" },
+        { label: "بصمة واحدة بعد انتهاء الوردية", value: summary.singlePunch, href: "/workspace/attendance" },
+        { label: "موظفون بلا وردية", value: summary.unassigned, href: "/workspace/shifts" },
       ];
+      const alerts=attention.filter(item=>item.value>0);
       return <>
+        <section className="attendance-insight" aria-label={label("ملخص اليوم","Today's insights")}>
+          <div className="attendance-insight-copy"><span className="attendance-kicker">{label("نظرة ذكية","Smart overview")}</span><h2>{alerts.length?label("أمور تحتاج انتباهك اليوم","Items to review today"):label("لا توجد تنبيهات ضمن المؤشرات الحالية","No alerts in current indicators")}</h2><p>{label("ملخص مباشر من بيانات الحضور الفعلية للأقسام المحددة.","Live summary of actual attendance data for the selected scope.")}</p></div>
+          <div className="attendance-insight-actions">{alerts.map(item=><Link href={item.href} key={item.label}><strong>{count(item.value)}</strong><span>{t(item.label)}</span></Link>)}</div>
+        </section>
         <div className="attendance-metrics">
           <section className="attendance-card attendance-hero">
             <div className="attendance-ring" style={ratioStyle(attendanceRate)} aria-label={t("نسبة الحضور")}>
@@ -105,8 +119,11 @@ export default function AttendanceOverview({ branches }: { branches: ReadonlyArr
           <section className="attendance-card attendance-metric"><h2>{t("متأخر اليوم")}</h2><strong>{count(summary.late)}</strong><p>{t("بعد فترة السماح")}</p></section>
           <section className="attendance-card attendance-metric"><h2>{t("الأجهزة المتصلة")}</h2><p className="attendance-device-total"><strong>{count(devices.online)}</strong><span> / {count(devices.total)}</span></p>
             <div className="attendance-progress" style={ratioStyle(ratio(devices.online, devices.total))} aria-hidden="true"><span /></div>
-            <p>{t("أرسلت سجلات خلال آخر ٢٤ ساعة")}</p>
+            <p>{label("اتصلت خلال آخر 15 دقيقة","Seen in the last 15 minutes")}</p>
           </section>
+          <Link href="/workspace/attendance" className="attendance-card attendance-metric attendance-click"><h2>{label("بانتظار الحضور","Awaiting attendance")}</h2><strong>{count(overview.pending)}</strong><p>{label("وردية لم تنتهِ بعد","Shift has not ended")}</p></Link>
+          <Link href="/workspace/leaves" className="attendance-card attendance-metric attendance-click"><h2>{label("إجازات معتمدة","Approved leave")}</h2><strong>{count(overview.approvedLeave)}</strong><p>{label("اليوم","Today")}</p></Link>
+          <Link href="/workspace/attendance" className="attendance-card attendance-metric attendance-click"><h2>{label("غياب مؤكد","Confirmed absence")}</h2><strong>{count(summary.absent)}</strong><p>{label("بعد انتهاء الوردية","After shift ends")}</p></Link>
         </div>
         <div className="attendance-middle">
           <section className="attendance-card attendance-week">
