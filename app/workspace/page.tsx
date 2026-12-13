@@ -107,17 +107,17 @@ export default function WorkspacePage() {
       };
       const employeesToImport = rows.slice(1).filter(row => row.some(cell => cell.trim())).map(row => ({
         employeeCode: value(row, "employeecode", "code", "رقمالموظف", "كودالموظف"),
-        name: value(row, "name", "fullname", t("الاسم"), "اسمالموظف"),
+        name: value(row, "name", "fullname", "الاسم", "اسمالموظف"),
         branchCode: value(row, "branchcode", "branch", "رمزالفرع", "كودالفرع"),
         email: value(row, "email", "البريدالالكتروني", "البريدالإلكتروني"),
         phone: value(row, "phone", "الهاتف", "الجوال"),
-        department: value(row, "department", t("القسم"), "الإدارة"),
+        department: value(row, "department", "القسم", "الإدارة"),
       }));
       const response = await fetch("/api/company/employees/import", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ employees: employeesToImport }) });
       const body = await response.json();
       if (!response.ok && response.status !== 207) throw new Error(body.error || t("تعذر استيراد الملف."));
       const errors = (body.errors || []) as Array<{ row: number; error: string }>;
-      setImportResult(`أُضيف ${body.inserted} موظفًا، وتعذر استيراد ${body.rejected} صفًا.${errors.slice(0, 8).map(item => `\nالصف ${item.row}: ${item.error}`).join("")}${errors.length > 8 ? `\nوأخطاء أخرى: ${errors.length - 8}` : ""}`);
+      setImportResult(`${t("أُضيف")} ${body.inserted} ${t("موظفًا، وتعذر استيراد")} ${body.rejected} ${t("صفًا.")}${errors.slice(0, 8).map(item => `\n${t("الصف")} ${item.row}: ${t(item.error)}`).join("")}${errors.length > 8 ? `\n${t("وأخطاء أخرى:")} ${errors.length - 8}` : ""}`);
       await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : t("تعذر قراءة ملف الموظفين.")); }
     finally { setBusy(false); event.target.value = ""; }
