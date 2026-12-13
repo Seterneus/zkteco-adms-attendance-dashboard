@@ -4,27 +4,27 @@ type Db=ReturnType<typeof getDb>;
 const enabled=()=>process.env.ADMS_USER_SYNC_ENABLED==="true";
 export async function syncPoll(db:Db,company:string,device:string){
  if(!enabled())return "OK";
- // Retry abandoned pulls after 10 minutes; never treat receipt as proof of complete roster.
- await db.execute({sql:`UPDATE device_user_sync_jobs SET state='failed' WHERE company_id=? AND device_id=? AND direction='pull' AND state='dispatched' AND julianday(created_at)<julianday('now','-10 minutes')`,args:[company,device]});
+ // A pull can be safely retried. Writes remain explicitly gated until real firmware validation.
  await db.execute({sql:`INSERT INTO device_user_sync_jobs(id,company_id,device_id,direction)
  SELECT ?,s.company_id,s.device_id,'pull' FROM device_auto_sync s JOIN devices d ON d.id=s.device_id AND d.company_id=s.company_id JOIN branches b ON b.id=d.branch_id AND b.company_id=d.company_id
  WHERE s.company_id=? AND s.device_id=? AND s.enabled=1 AND b.status='active' AND b.deleted_at IS NULL AND d.status!='disabled' AND d.deleted_at IS NULL
  AND NOT EXISTS(SELECT 1 FROM device_user_sync_jobs j WHERE j.company_id=s.company_id AND j.device_id=s.device_id AND j.direction='pull' AND (j.state IN ('queued','dispatched') OR julianday(j.created_at)>julianday('now','-15 minutes')))`,args:[randomUUID(),company,device]});
- // Pull only until firmware-specific write semantics and existing privileges are verified.
- // A query acknowledgement is not evidence that the roster has been delivered.
- const result=await db.execute({sql:`UPDATE device_user_sync_jobs SET state='dispatched',created_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=(SELECT id FROM device_user_sync_jobs WHERE company_id=? AND device_id=? AND direction='pull' AND state='queued' AND NOT EXISTS(SELECT 1 FROM device_user_sync_jobs WHERE company_id=? AND device_id=? AND direction='pull' AND state='dispatched') ORDER BY created_at,id LIMIT 1) RETURNING id`,args:[company,device,company,device]});
- const job=result.rows[0];
- if(!job)return "OK";
+ await db.execute({sql:`UPDATE device_user_sync_jobs SET state='failed' WHERE company_id=? AND device_id=? AND state='dispatched' AND EXISTS(SELECT 1 FROM device_sync_delivery x WHERE x.job_id=device_user_sync_jobs.id AND x.attempts>=3 AND julianday(x.last_attempt_at)<julianday('now','-5 minutes'))`,args:[company,device]});
+ await db.execute({sql:`INSERT OR IGNORE INTO device_sync_delivery(job_id) SELECT id FROM device_user_sync_jobs WHERE company_id=? AND device_id=? AND direction='pull' AND state IN ('queued','dispatched') ORDER BY created_at,id LIMIT 1`,args:[company,device]});
+ const result=await db.execute({sql:`UPDATE device_sync_delivery SET attempts=attempts+1,last_attempt_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE command_id=(SELECT x.command_id FROM device_sync_delivery x JOIN device_user_sync_jobs j ON j.id=x.job_id WHERE j.company_id=? AND j.device_id=? AND j.direction='pull' AND j.state IN ('queued','dispatched') AND x.attempts<3 AND (x.last_attempt_at IS NULL OR julianday(x.last_attempt_at)<julianday('now','-5 minutes')) ORDER BY j.created_at,j.id LIMIT 1) RETURNING command_id,job_id`,args:[company,device]});
+ const job=result.rows[0];if(!job)return "OK";
+ const dispatched=await db.execute({sql:"UPDATE device_user_sync_jobs SET state='dispatched' WHERE id=? AND company_id=? AND device_id=? AND state IN ('queued','dispatched')",args:[String(job.job_id),company,device]});
+ if(!dispatched.rowsAffected)return "OK";
  await db.execute({sql:"UPDATE device_auto_sync SET last_requested_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE company_id=? AND device_id=?",args:[company,device]});
- return "C:"+String(job.id)+":DATA QUERY USERINFO\n";
+ return "C:"+String(job.command_id)+":DATA QUERY USERINFO\n";
 }
 export async function syncResponse(db:Db,company:string,device:string,body:string){
  if(!enabled())return {body:"ERR: DISABLED",status:403};
  const params=new URLSearchParams(body.trim());
- const id=params.get("ID")||"", code=params.get("Return")||"";
- if(!/^[a-f0-9-]{36}$/i.test(id)||! /^-?\d{1,9}$/.test(code))return {body:"ERR: RESPONSE",status:400};
- // A successful query receipt leaves the job dispatched until roster records arrive.
- if(Number(code)<0)await db.execute({sql:"UPDATE device_user_sync_jobs SET state='failed' WHERE id=? AND company_id=? AND device_id=? AND state='dispatched'",args:[id,company,device]});
+ const id=params.get("ID")||"",code=params.get("Return")||"";
+ if(!/^\d{1,15}$/.test(id)||! /^-?\d{1,9}$/.test(code))return {body:"ERR: RESPONSE",status:400};
+ const result=await db.execute({sql:`UPDATE device_sync_delivery SET acknowledged_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),return_code=? WHERE command_id=? AND EXISTS(SELECT 1 FROM device_user_sync_jobs j WHERE j.id=device_sync_delivery.job_id AND j.company_id=? AND j.device_id=? AND j.state='dispatched') RETURNING job_id`,args:[Number(code),Number(id),company,device]});
+ if(result.rows.length&&Number(code)<0)await db.execute({sql:"UPDATE device_user_sync_jobs SET state='failed' WHERE id=? AND company_id=? AND device_id=? AND state='dispatched'",args:[String(result.rows[0].job_id),company,device]});
  return {body:"OK",status:200};
 }
 export async function syncUsers(db:Db,company:string,device:string,body:string){
