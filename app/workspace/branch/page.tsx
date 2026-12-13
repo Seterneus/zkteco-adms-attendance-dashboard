@@ -1,3 +1,4 @@
+import { WorkspaceText, WorkspaceTime } from "../workspace-frame";
 import { redirect } from "next/navigation";
 import { getCompanySession } from "@/lib/company-auth";
 import { getDb } from "@/lib/db";
@@ -23,20 +24,13 @@ export default async function BranchWorkspace() {
     args: [session.companyId, branch.id],
   })).rows : [];
 
-  async function logout() {
-    "use server";
-    const { cookies } = await import("next/headers");
-    const { companySessionCookie } = await import("@/lib/company-auth");
-    (await cookies()).delete(companySessionCookie);
-    redirect("/workspace");
-  }
 
   return <main className="workspace-shell"><section className="workspace-content">
-    <div className="panel-heading"><h1>{String(branch?.name ?? "لا يوجد فرع متاح")}</h1><form action={logout}><button className="button secondary">تسجيل الخروج</button></form></div>
-    <section className="panel branch-panel"><div className="panel-heading"><h2>آخر حركات أجهزة الفرع</h2></div>
-      <div className="table-scroll"><table><thead><tr><th>الموظف</th><th>الرمز</th><th>الجهاز</th><th>وقت الحركة</th></tr></thead><tbody>
-        {rows.map(row => <tr key={String(row.id)}><td>{String(row.name)}</td><td>{String(row.employee_code)}</td><td>{String(row.device ?? "—")}</td><td>{new Date(String(row.occurred_at)).toLocaleString("ar-SA", { timeZone: String(branch?.timezone ?? "Asia/Riyadh") })}</td></tr>)}
-        {!rows.length && <tr><td colSpan={4}>لا توجد حركات.</td></tr>}
+    <div className="panel-heading"><h1>{branch ? String(branch.name) : <WorkspaceText>لا يوجد فرع متاح</WorkspaceText>}</h1></div>
+    <section className="panel branch-panel"><div className="panel-heading"><h2><WorkspaceText>آخر حركات أجهزة الفرع</WorkspaceText></h2></div>
+      <div className="table-scroll"><table><thead><tr><th><WorkspaceText>الموظف</WorkspaceText></th><th><WorkspaceText>الرمز</WorkspaceText></th><th><WorkspaceText>الجهاز</WorkspaceText></th><th><WorkspaceText>وقت الحركة</WorkspaceText></th></tr></thead><tbody>
+        {rows.map(row => <tr key={String(row.id)}><td>{String(row.name)}</td><td>{String(row.employee_code)}</td><td>{String(row.device ?? "—")}</td><td><WorkspaceTime value={String(row.occurred_at)} timezone={String(branch?.timezone ?? "Asia/Riyadh")} /></td></tr>)}
+        {!rows.length && <tr><td colSpan={4}><WorkspaceText>لا توجد حركات.</WorkspaceText></td></tr>}
       </tbody></table></div>
     </section>
   </section></main>;
