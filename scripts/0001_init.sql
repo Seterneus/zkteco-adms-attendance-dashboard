@@ -214,3 +214,16 @@ CREATE TABLE IF NOT EXISTS employee_device_policy (
  PRIMARY KEY(company_id,employee_id),
  FOREIGN KEY(employee_id,company_id) REFERENCES employees(id,company_id)
 );
+
+CREATE TABLE IF NOT EXISTS device_employee_profiles (
+ company_id TEXT NOT NULL, device_id TEXT NOT NULL, employee_code TEXT NOT NULL,
+ reported_name TEXT, terminal_uid TEXT, reported_privilege TEXT, reported_verify_mode TEXT,
+ card_present INTEGER, password_present INTEGER, group_code TEXT,
+ received_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ PRIMARY KEY(company_id,device_id,employee_code),
+ FOREIGN KEY(device_id,company_id) REFERENCES devices(id,company_id)
+);
+CREATE TABLE IF NOT EXISTS device_sync_receipts (
+ job_id TEXT PRIMARY KEY REFERENCES device_user_sync_jobs(id),
+ last_payload_at TEXT NOT NULL, batches INTEGER NOT NULL DEFAULT 1
+);
