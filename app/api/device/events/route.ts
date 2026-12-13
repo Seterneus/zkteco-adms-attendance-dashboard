@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const db = getDb();
     const digest = createHash("sha256").update(bearer).digest("hex");
     const keyResult = await db.execute({
-      sql: `SELECT k.company_id, k.device_id, k.token_hash FROM device_api_keys k JOIN devices d ON d.id=k.device_id AND d.company_id=k.company_id JOIN companies c ON c.id=k.company_id WHERE k.token_hash=? AND k.revoked_at IS NULL AND d.deleted_at IS NULL AND d.status!='disabled' AND c.status='active' LIMIT 1`,
+      sql: `SELECT k.company_id, k.device_id, k.token_hash FROM device_api_keys k JOIN devices d ON d.id=k.device_id AND d.company_id=k.company_id JOIN companies c ON c.id=k.company_id WHERE k.token_hash=? AND k.revoked_at IS NULL AND d.deleted_at IS NULL AND d.status!='disabled' AND c.status='active' AND c.deleted_at IS NULL AND (c.trial_ends_at IS NULL OR julianday(c.trial_ends_at)>=julianday('now')) LIMIT 1`,
       args: [digest],
     });
     const key = keyResult.rows[0];
