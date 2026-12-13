@@ -1,3 +1,4 @@
+import { addDate, selectShiftPunches, shiftMetrics, type ShiftHours } from "@/lib/shift-window";
 import type { getDb } from "@/lib/db";
 
 export function localDate(date: Date, timezone: string) {
@@ -52,34 +53,41 @@ export async function dailyAttendance(db: ReturnType<typeof getDb>, companyId: s
           ORDER BY b.name COLLATE NOCASE, e.name COLLATE NOCASE`,
     args: [start.toISOString(), end.toISOString(), date, date, date, date, companyId],
   });
+  const previousDate=addDate(date,-1);
+  const nextEnd=localMidnightUtc(addDate(date,2),timezone);
+  const [events, adjacent] = await Promise.all([
+    db.execute({sql:"SELECT employee_id,occurred_at FROM attendance_events WHERE company_id=? AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at",args:[companyId,start.toISOString(),nextEnd.toISOString()]}),
+    db.execute({sql:`SELECT a.employee_id,a.starts_on,a.ends_on,s.start_time,s.end_time,s.workdays FROM employee_shift_assignments a JOIN shifts s ON s.id=a.shift_id AND s.company_id=a.company_id WHERE a.company_id=? AND a.starts_on<=? AND (a.ends_on IS NULL OR a.ends_on>=?) AND s.status='active' ORDER BY a.starts_on DESC,a.id DESC`,args:[companyId,nextDate,previousDate]})
+  ]);
+  const punchesByEmployee=new Map<string,Map<string,string[]>>();
+  for(const event of events.rows){
+    const id=String(event.employee_id), stamp=String(event.occurred_at), day=localDate(new Date(stamp),timezone);
+    const map=punchesByEmployee.get(id)??new Map<string,string[]>();
+    const list=map.get(day)??[];list.push(stamp);map.set(day,list);punchesByEmployee.set(id,map);
+  }
+  const assignments=new Map<string,typeof adjacent.rows>();
+  for(const a of adjacent.rows){const id=String(a.employee_id),list=assignments.get(id)??[];list.push(a);assignments.set(id,list);}
+  function shiftAt(id:string,d:string):ShiftHours {
+    const a=assignments.get(id)?.find(x=>String(x.starts_on)<=d && (!x.ends_on||String(x.ends_on)>=d));
+    if(!a)return null;
+    let days=[0,1,2,3,4];try{const parsed=JSON.parse(String(a.workdays));if(Array.isArray(parsed))days=parsed.map(Number);}catch{}
+    if(!days.includes(new Date(d+"T12:00:00Z").getUTCDay()))return null;
+    return {start_time:String(a.start_time),end_time:String(a.end_time)};
+  }
   const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
   const attendance = result.rows.map(row => {
-    const hasPunches = Number(row.punch_count) > 0;
+    const id=String(row.employee_id);
     const leaveType = row.leave_type ? String(row.leave_type) : null;
     let workdays = [0, 1, 2, 3, 4];
     try { const parsed = JSON.parse(String(row.workdays || "[0,1,2,3,4]")); if (Array.isArray(parsed)) workdays = parsed.map(Number); } catch { /* use the default work week */ }
     const isWorkday = workdays.includes(weekday);
     const hasShift = Boolean(row.shift_id);
-    let lateMinutes: number | null = null;
-    let earlyLeaveMinutes: number | null = null;
-    let overtimeMinutes: number | null = null;
-    if (hasShift && hasPunches) {
-      const [startHour, startMinute] = String(row.shift_start).split(":").map(Number);
-      const [endHour, endMinute] = String(row.shift_end).split(":").map(Number);
-      const scheduledStart = startHour * 60 + startMinute;
-      let scheduledEnd = endHour * 60 + endMinute;
-      const first = minuteOfDay(String(row.first_punch), timezone);
-      let last = minuteOfDay(String(row.last_punch), timezone);
-      if (scheduledEnd <= scheduledStart) scheduledEnd += 1440;
-      if (scheduledEnd > 1440 && first < scheduledStart) last += 1440;
-      lateMinutes = Math.max(0, first - scheduledStart - Number(row.grace_minutes || 0));
-      if (Number(row.punch_count) >= 2 && row.first_punch !== row.last_punch) {
-        earlyLeaveMinutes = Math.max(0, scheduledEnd - last);
-        overtimeMinutes = Math.max(0, last - scheduledEnd);
-      }
-    }
+    const current=shiftAt(id,date);
+    const punches=selectShiftPunches(date,current,shiftAt(id,previousDate),shiftAt(id,nextDate),punchesByEmployee.get(id)??new Map(),p=>minuteOfDay(p,timezone));
+    const metrics=shiftMetrics(date,current,Number(row.grace_minutes||0),punches,p=>localDate(new Date(p),timezone),p=>minuteOfDay(p,timezone));
+    const hasPunches=metrics.count>0;
     const status = leaveType ? "leave" : !isWorkday ? "day_off" : !hasShift ? "unassigned" : hasPunches ? "present" : "absent";
-    return { ...row, last_punch: Number(row.punch_count) < 2 || row.first_punch === row.last_punch ? null : row.last_punch, incomplete_punch: hasPunches && (Number(row.punch_count) < 2 || row.first_punch === row.last_punch), branch_id: row.branch_id, shift_id: row.shift_id, shift_start: row.shift_start, shift_end: row.shift_end, punch_count: Number(row.punch_count), status, is_workday: isWorkday, late_minutes: lateMinutes, early_leave_minutes: earlyLeaveMinutes, overtime_minutes: overtimeMinutes };
+    return { ...row, first_punch: metrics.first, last_punch: metrics.last, incomplete_punch: metrics.incomplete, punch_count: metrics.count, status, is_workday: isWorkday, late_minutes: metrics.late, early_leave_minutes: metrics.early, overtime_minutes: metrics.overtime };
   });
   return attendance;
 }
