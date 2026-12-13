@@ -120,7 +120,9 @@ export async function GET(request: Request) {
     if (query.get("format") === "excel") {
       const rows: Array<Array<string | number>> = [["اسم الشركة", companyName], ["الشهر", month], ["الرقم الوظيفي", "اسم الموظف", "الفرع", "القسم", "أيام الحضور", "بصمة ناقصة", "أيام الغياب", "الإجازة", "أيام الراحة", "بدون وردية", "أيام التأخير", "دقائق التأخير", "انصراف مبكر", "إضافي", "عدد البصمات", "أول بصمة بالشهر", "آخر بصمة بالشهر", "إجمالي مدة التواجد (دقائق)"], ...summary.map(row => [row.employee_code, row.employee_name, row.branch_name, row.department, row.present_days, row.incomplete_days, row.absent_days, row.leave_days, row.days_off, row.unassigned_days, row.late_days, row.late_minutes, row.early_leave_minutes, row.overtime_minutes, row.punch_count, row.first_punch, row.last_punch, row.gross_presence_minutes ?? "—"])];
       const branchName = branchId ? String(summary[0]?.branch_name || "الفرع المحدد") : "جميع الفروع";
-      const workbook = monthlyXlsx(companyName,month,branchName,rows[2].map(String),rows.slice(3));
+      const brand=await db.execute({sql:"SELECT logo_base64 FROM company_branding WHERE company_id=?",args:[session.companyId]});
+      const logo=brand.rows[0]?.logo_base64?Buffer.from(String(brand.rows[0].logo_base64),"base64"):undefined;
+      const workbook = monthlyXlsx(companyName,month,branchName,rows[2].map(String),rows.slice(3),logo);
       return new Response(new Uint8Array(workbook), {status:200,headers:{"content-type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","content-disposition":`attachment; filename="attendance-${month}.xlsx"`,"cache-control":"no-store"}});
 
     }
