@@ -128,15 +128,15 @@ export default function WorkspacePage() {
   if (loading) return <main className="center-screen"><div className="loader-card"><span className="brand-mark">ZT</span><strong>جارٍ تحميل مساحة الشركة</strong><span className="spinner" /></div></main>;
   if (!workspace) return <main className="login-screen"><section className="login-card">
     <div className="login-brand"><span className="brand-mark">ZT</span><span><b>ZIGTech</b><small>TIME ATTENDANCE · COMPANY</small></span></div>
-    <div className="eyebrow">دخول الشركة</div><h1>مرحبًا بك</h1><p className="muted">سجّل دخول مدير الشركة لإدارة الموظفين والفروع.</p>
+    <div className="eyebrow">بوابة مسؤول الشركة</div><h1>تسجيل دخول الشركة</h1><p className="muted">هذه الصفحة مخصصة لمسؤول الشركة لإدارة الفروع والموظفين والحضور.</p>
     <form className="form" onSubmit={login}>
-      <label>رمز الشركة<input name="company" autoComplete="organization" placeholder="company-slug" required /></label>
+      <label>رمز الشركة<input name="company" autoComplete="organization" placeholder="مثال: acme-123abc" required /><small className="field-help">تجده في «بيانات الشركة» داخل لوحة مدير المنصة.</small></label>
       <label>البريد الإلكتروني<input name="email" type="email" autoComplete="username" placeholder="admin@company.com" required /></label>
       <label>كلمة المرور<input name="password" type="password" autoComplete="current-password" required /></label>
       {error && <p className="error-message" role="alert">{error}</p>}
       <button className="button primary full" disabled={busy}>{busy ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول"}</button>
     </form>
-    <p className="login-foot">تحتاج رمز الشركة؟ تواصل مع مسؤول النظام.</p>
+    <p className="login-foot">هذه بوابة دخول مسؤولي الشركات. مدير المنصة يستخدم صفحة إدارة المنصة.</p>
   </section></main>;
 
   const closeModal = () => { setBranchEditor(false); setEmployeeEditor(false); };
