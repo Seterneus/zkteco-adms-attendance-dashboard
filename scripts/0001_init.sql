@@ -127,3 +127,10 @@ CREATE TABLE IF NOT EXISTS branch_manager_assignments (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_manual_attendance_punch ON attendance_events(company_id, employee_id, occurred_at)
   WHERE device_id IS NULL AND verify_mode='manual';
+
+CREATE TABLE IF NOT EXISTS company_adms_settings (
+ company_id TEXT PRIMARY KEY REFERENCES companies(id),
+ domain TEXT NOT NULL UNIQUE COLLATE NOCASE,
+ port INTEGER NOT NULL CHECK(port BETWEEN 1 AND 65535),
+ device_limit INTEGER CHECK(device_limit IS NULL OR device_limit > 0)
+);
