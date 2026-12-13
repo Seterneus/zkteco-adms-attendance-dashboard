@@ -23,11 +23,17 @@ export async function POST(request:Request){
  let body;try{body=await request.json();}catch{return error("بيانات غير صالحة",400);}
  const deviceId=typeof body?.deviceId==="string"?body.deviceId:"";
  const action=body?.action;
- if(!deviceId||!["pull","push","import"].includes(action))return error("طلب غير صالح",400);
+ if(!deviceId||!["pull","push","import","cancel","finish"].includes(action))return error("طلب غير صالح",400);
  const db=getDb();const companyId=session.companyId;
  try{
  const d=await db.execute({sql:"SELECT id,branch_id FROM devices WHERE company_id=? AND id=? AND protocol='zkteco_adms' AND deleted_at IS NULL AND status!='disabled'",args:[companyId,deviceId]});
  if(!d.rows.length)return error("الجهاز غير متاح",404);
+ if(action==="cancel"||action==="finish"){
+ const jobId=typeof body.jobId==="string"?body.jobId:"";
+ const result=await db.execute({sql:action==="cancel"?"UPDATE device_user_sync_jobs SET state='cancelled' WHERE id=? AND company_id=? AND device_id=? AND state='queued'":"UPDATE device_user_sync_jobs SET state='completed' WHERE id=? AND company_id=? AND device_id=? AND direction='pull' AND state='dispatched'",args:[jobId,companyId,deviceId]});
+ if(!result.rowsAffected)return error("الطلب غير متاح لهذه العملية",409);
+ return NextResponse.json({ok:true});
+ }
  if(action==="import"){
  const codes=Array.isArray(body.codes)?[...new Set<string>(body.codes.filter((x:unknown)=>typeof x==="string"&&x.length<=40))]:[];
  if(!codes.length||codes.length>100)return error("اختر حتى 100 موظف",400);
@@ -38,6 +44,7 @@ export async function POST(request:Request){
  return NextResponse.json({imported:results.reduce((n,x)=>n+Number(x.rowsAffected),0)});
  }
  let code:string|null=null,name:string|null=null;
+ if(action==="push")return error("إرسال الموظفين غير متاح قبل اعتماد توافق الجهاز",409);
  if(action==="push"){
  const employeeId=typeof body.employeeId==="string"?body.employeeId:"";
  const e=await db.execute({sql:"SELECT employee_code,name FROM employees WHERE company_id=? AND id=? AND branch_id=? AND deleted_at IS NULL AND status='active'",args:[companyId,employeeId,d.rows[0].branch_id]});
