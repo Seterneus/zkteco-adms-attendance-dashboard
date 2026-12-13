@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/brand-mark";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
@@ -80,7 +81,7 @@ export function WorkspaceFrame({ children }: { children: React.ReactNode }) {
   return <Locale.Provider value={{ language, t }}>
     <div className={identity ? "zt-workspace zt-workspace-authenticated" : "zt-workspace"} lang={language} dir={language === "ar" ? "rtl" : "ltr"} data-theme={dark ? "dark" : "light"}>
       {identity && <aside className="zt-sidebar" id="company-navigation" data-open={menuOpen}>
-        <Link href={branchMode ? "/workspace/branch" : "/workspace"} className="zt-brand" onClick={() => setMenuOpen(false)}><span className="zt-brand-mark">Z</span><strong>ZIGTech</strong></Link>
+        <Link href={branchMode ? "/workspace/branch" : "/workspace"} className="zt-brand" onClick={() => setMenuOpen(false)}><BrandMark size={34} /><strong>ZIGTech</strong></Link>
         <nav aria-label={t("أقسام الشركة")}>
           {items.map(item => <Link key={item.path} href={item.path} aria-current={item === current ? "page" : undefined} onClick={() => setMenuOpen(false)}><Icon name={item.icon} /><span>{t(item.label)}</span></Link>)}
         </nav>
@@ -90,7 +91,7 @@ export function WorkspaceFrame({ children }: { children: React.ReactNode }) {
         <header className="zt-topbar">
           <div className="zt-current">
             {identity && <button type="button" className="zt-menu-toggle" aria-expanded={menuOpen} aria-controls="company-navigation" onClick={() => setMenuOpen(open => !open)}>{t("القائمة")}</button>}
-            {identity ? <><strong>{identity.name || t("مساحة الشركة")}</strong>{current && <span>{t(current.label)}</span>}</> : <strong>ZIGTech</strong>}
+            {identity ? <><strong>{identity.name || t("مساحة الشركة")}</strong>{current && <span>{t(current.label)}</span>}</> : <span className="zt-brand"><BrandMark size={26} /><strong>ZIGTech</strong></span>}
           </div>
           <div className="zt-preferences">
             <button type="button" lang={language === "ar" ? "en" : "ar"} onClick={() => { const next = language === "ar" ? "en" : "ar"; setLanguage(next); localStorage.setItem("zigtech-language", next); }}>{language === "ar" ? "English" : "العربية"}</button>

@@ -1,5 +1,3 @@
-import "@fontsource-variable/noto-sans-arabic";
-import "@fontsource-variable/inter";
 import "./workspace.css";
 import { Suspense } from "react";
 import { WorkspaceFrame } from "./workspace-frame";

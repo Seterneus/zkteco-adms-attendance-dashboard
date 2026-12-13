@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/brand-mark";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useWorkspaceLanguage } from "./workspace-frame";
@@ -129,9 +130,9 @@ export default function WorkspacePage() {
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "zigtech-employees-template.csv"; anchor.click(); URL.revokeObjectURL(url);
   }
 
-  if (loading) return <main className="center-screen"><div className="loader-card"><span className="brand-mark">ZT</span><strong>{t("جارٍ تحميل مساحة الشركة")}</strong><span className="spinner" /></div></main>;
+  if (loading) return <main className="center-screen"><div className="loader-card"><BrandMark /><strong>{t("جارٍ تحميل مساحة الشركة")}</strong><span className="spinner" /></div></main>;
   if (!workspace) return <main className="login-screen"><section className="login-card">
-    <div className="login-brand"><span className="brand-mark">ZT</span><span><b>ZIGTech</b><small>TIME ATTENDANCE · COMPANY</small></span></div>
+    <div className="login-brand"><BrandMark /><span><b>ZIGTech</b><small>TIME ATTENDANCE · COMPANY</small></span></div>
     <div className="eyebrow">{t("بوابة مسؤول الشركة")}</div><h1>{t("تسجيل دخول الشركة")}</h1><p className="muted">{t("هذه الصفحة مخصصة لمسؤول الشركة لإدارة الفروع والموظفين والحضور.")}</p>
     <form className="form" onSubmit={login}>
       <label>{t("رمز الشركة")}<input name="company" autoComplete="organization" placeholder={t("مثال: acme-123abc")} required /><small className="field-help">{t("تجده في «بيانات الشركة» داخل لوحة مدير المنصة.")}</small></label>

@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/brand-mark";
 import { useWorkspaceLanguage } from "../workspace-frame";
 import { useSearchParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -135,8 +136,8 @@ export default function OperationsPage() {
     download(workbook, `attendance-${reportDate}.xls`, "application/vnd.ms-excel;charset=utf-8");
   }
 
-  if (loading) return <main className="center-screen"><div className="loader-card"><span className="brand-mark">ZT</span><strong>{t("جارٍ تحميل بيانات الحضور")}</strong><span className="spinner" /></div></main>;
-  if (!authenticated) return <main className="login-screen"><section className="login-card"><div className="login-brand"><span className="brand-mark">ZT</span><span><b>ZIGTech</b><small>TIME ATTENDANCE</small></span></div><h1>{t("سجّل الدخول لإدارة الحضور")}</h1><p className="muted">{t("افتح مساحة شركتك أولًا لمتابعة الأجهزة والورديات والتقارير.")}</p><a className="button primary full" href="/workspace">{t("فتح مساحة الشركة")}</a></section></main>;
+  if (loading) return <main className="center-screen"><div className="loader-card"><BrandMark /><strong>{t("جارٍ تحميل بيانات الحضور")}</strong><span className="spinner" /></div></main>;
+  if (!authenticated) return <main className="login-screen"><section className="login-card"><div className="login-brand"><BrandMark /><span><b>ZIGTech</b><small>TIME ATTENDANCE</small></span></div><h1>{t("سجّل الدخول لإدارة الحضور")}</h1><p className="muted">{t("افتح مساحة شركتك أولًا لمتابعة الأجهزة والورديات والتقارير.")}</p><a className="button primary full" href="/workspace">{t("فتح مساحة الشركة")}</a></section></main>;
 
   return <main className="workspace-shell">
     <section className="workspace-content ops-content"><div className="workspace-welcome"><div><div className="eyebrow">{t("إدارة الحضور")}</div><h1>{t("الأجهزة والورديات والتقارير")}</h1><p>{t("تابع سجلات الموظفين اليومية وإعدادات الاتصال من مساحة الشركة.")}</p></div><button className="button secondary print-hide" onClick={() => void load()}>{t("تحديث البيانات")}</button></div>

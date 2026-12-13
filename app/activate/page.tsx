@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/brand-mark";
 import { FormEvent, useEffect, useState } from "react";
 
 export default function ActivatePage() {
@@ -27,7 +28,7 @@ export default function ActivatePage() {
   }
 
   return <main className="login-screen"><section className="login-card" dir="rtl" lang="ar">
-    <div className="login-brand"><span className="brand-mark">ZT</span><span><b>ZIGTech</b><small>TIME ATTENDANCE · COMPANY</small></span></div>
+    <div className="login-brand"><BrandMark /><span><b>ZIGTech</b><small>TIME ATTENDANCE · COMPANY</small></span></div>
     <div className="eyebrow">دعوة مدير الشركة</div><h1>فعّل حسابك</h1><p className="muted">أنشئ كلمة مرور آمنة لبدء استخدام مساحة شركتك.</p>
     <form className="form" onSubmit={activate}>
       <label>كلمة المرور<input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} placeholder="10 أحرف على الأقل" required /></label>
