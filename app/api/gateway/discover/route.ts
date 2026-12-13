@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   if (!/^[A-Za-z0-9._-]{2,100}$/.test(serial) || !isIP(sourceIp) || !domain || domain.length > 253 || !Number.isInteger(port)) return NextResponse.json({ error: "Invalid device identity" }, { status: 400 });
   try {
     const db = getDb();
-    const match = await db.execute({ sql: "SELECT c.id,c.timezone FROM company_adms_settings s JOIN companies c ON c.id=s.company_id WHERE s.domain=? AND s.port=? AND c.status='active' AND c.deleted_at IS NULL", args: [domain,port] });
+    const match = await db.execute({ sql: "SELECT c.id,c.timezone FROM company_adms_settings s JOIN companies c ON c.id=s.company_id WHERE s.domain=? AND s.port=? AND c.status='active' AND c.deleted_at IS NULL AND (c.trial_ends_at IS NULL OR julianday(c.trial_ends_at)>=julianday('now'))", args: [domain,port] });
     if (!match.rows.length) return NextResponse.json({ error: "Unknown gateway route" }, { status: 404 });
     const companyId = String(match.rows[0].id);
     await db.execute({ sql: `INSERT INTO adms_discoveries(company_id,serial,source_ip,domain,port)
