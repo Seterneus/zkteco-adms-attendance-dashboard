@@ -21,7 +21,7 @@ function summarize(rows: DayRows, date: string, today: string, nowMinute: number
     if (worked(row)) {
       if (scheduled && Number(row.late_minutes) > 0) counts.late++;
       else counts.present++;
-      if (scheduled && shiftEnded && Number(row.punch_count) === 1) counts.singlePunch++;
+      if (scheduled && shiftEnded && row.incomplete_punch) counts.singlePunch++;
     } else if (scheduled && shiftEnded) {
       counts.absent++;
     }
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
       db.execute({
         sql: `SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN status='online' AND last_seen_at>=? THEN 1 ELSE 0 END),0) AS online
               FROM devices WHERE company_id=? AND deleted_at IS NULL AND status!='disabled' AND (? IS NULL OR branch_id=?)`,
-        args: [new Date(now.getTime() - 24 * 3600000).toISOString(), session.companyId, branchId, branchId],
+        args: [new Date(now.getTime() - 15 * 60000).toISOString(), session.companyId, branchId, branchId],
       }),
       db.execute({
         sql: `SELECT a.id,a.occurred_at,a.event_type,e.name,b.name AS branch
