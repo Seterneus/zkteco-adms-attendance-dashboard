@@ -34,6 +34,7 @@ export async function syncUsers(db:Db,company:string,device:string,body:string){
  const records=new Map<string,string>();
  for(const raw of body.split(/\r?\n/)){
    if(!raw.trim())continue;
+   if(!/^USER(?:INFO)?[ \t]+/i.test(raw)&&!/^PIN=/i.test(raw))continue;
    const line=raw.replace(/^USER(?:INFO)?[ \t]+/i,"");
    const fields=new Map(line.split("\t").map(p=>{const i=p.indexOf("=");return [p.slice(0,i).trim().toLowerCase(),p.slice(i+1)] as [string,string];}));
    const code=fields.get("pin")||"",name=(fields.get("name")||"").trim();
@@ -48,6 +49,7 @@ export async function syncUsers(db:Db,company:string,device:string,body:string){
  WHERE d.company_id=? AND d.id=? AND s.enabled=1 AND d.deleted_at IS NULL AND d.status!='disabled' AND b.deleted_at IS NULL AND b.status='active' AND c.deleted_at IS NULL AND c.status='active' AND (c.trial_ends_at IS NULL OR julianday(c.trial_ends_at)>=julianday('now'))
  AND NOT EXISTS(SELECT 1 FROM employees e WHERE e.company_id=d.company_id AND lower(e.employee_code)=lower(?))`,args:[randomUUID(),code,name,company,device,code]})),"write");
  await db.execute({sql:"UPDATE device_auto_sync SET last_received_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE company_id=? AND device_id=?",args:[company,device]});
- // Do not assume one upload is the complete roster. Completion requires verified firmware semantics.
+ // A successful batch is recorded separately from full roster completion.
+ await db.execute({sql:"UPDATE device_sync_delivery SET last_attempt_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE job_id=? AND EXISTS(SELECT 1 FROM device_user_sync_jobs j WHERE j.id=device_sync_delivery.job_id AND j.company_id=? AND j.device_id=? AND j.state='dispatched')",args:[String(pending.rows[0].id),company,device]});
  return {body:"OK: "+records.size,status:200};
 }
