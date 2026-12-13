@@ -1,3 +1,4 @@
+import { monthlyXlsx } from "@/lib/monthly-xlsx";
 import { NextResponse } from "next/server";
 import { getCompanySession } from "@/lib/company-auth";
 import { getDb } from "@/lib/db";
@@ -21,7 +22,6 @@ function minuteOfDay(value: string, timezone: string) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(value)).map(part => [part.type, part.value]));
   return Number(parts.hour) * 60 + Number(parts.minute);
 }
-function escapeXml(value: unknown) { return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;"); }
 
 export async function GET(request: Request) {
   const session = await getCompanySession();
@@ -119,9 +119,10 @@ export async function GET(request: Request) {
     });
     if (query.get("format") === "excel") {
       const rows: Array<Array<string | number>> = [["اسم الشركة", companyName], ["الشهر", month], ["الرقم الوظيفي", "اسم الموظف", "الفرع", "القسم", "أيام الحضور", "بصمة ناقصة", "أيام الغياب", "الإجازة", "أيام الراحة", "بدون وردية", "أيام التأخير", "دقائق التأخير", "انصراف مبكر", "إضافي", "عدد البصمات", "أول بصمة بالشهر", "آخر بصمة بالشهر"], ...summary.map(row => [row.employee_code, row.employee_name, row.branch_name, row.department, row.present_days, row.incomplete_days, row.absent_days, row.leave_days, row.days_off, row.unassigned_days, row.late_days, row.late_minutes, row.early_leave_minutes, row.overtime_minutes, row.punch_count, row.first_punch, row.last_punch])];
-      const xmlRows = rows.map(row => `<Row>${row.map(value => `<Cell><Data ss:Type="${typeof value === "number" ? "Number" : "String"}">${escapeXml(value)}</Data></Cell>`).join("")}</Row>`).join("");
-      const xml = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="الحضور الشهري"><Table>${xmlRows}</Table></Worksheet></Workbook>`;
-      return new Response(`\uFEFF${xml}`, { status: 200, headers: { "content-type": "application/vnd.ms-excel; charset=utf-8", "content-disposition": `attachment; filename="attendance-${month}.xls"`, "cache-control": "no-store" } });
+      const branchName = branchId ? String(summary[0]?.branch_name || "الفرع المحدد") : "جميع الفروع";
+      const workbook = monthlyXlsx(companyName,month,branchName,rows[2].map(String),rows.slice(3));
+      return new Response(new Uint8Array(workbook), {status:200,headers:{"content-type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","content-disposition":`attachment; filename="attendance-${month}.xlsx"`,"cache-control":"no-store"}});
+
     }
     return NextResponse.json({ company: companyName, month, timezone, attendance: summary });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر إنشاء التقرير الشهري." }, { status: 503 }); }
