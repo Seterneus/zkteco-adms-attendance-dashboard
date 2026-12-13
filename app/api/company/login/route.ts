@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   try {
     const result = await getDb().execute({
       sql: `SELECT u.id, u.company_id, u.role, u.password_hash FROM users u JOIN companies c ON c.id=u.company_id
-            WHERE c.slug=? AND lower(u.email)=lower(?) AND u.status='active' AND c.status='active' LIMIT 1`,
+            WHERE c.slug=? AND lower(u.email)=lower(?) AND u.status='active' AND u.deleted_at IS NULL AND c.status='active' AND c.deleted_at IS NULL AND (c.trial_ends_at IS NULL OR julianday(c.trial_ends_at)>=julianday('now')) LIMIT 1`,
       args: [body.company.trim(), body.email.trim()],
     });
     const user = result.rows[0];
