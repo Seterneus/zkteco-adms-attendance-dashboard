@@ -12,3 +12,22 @@
 .company-details-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 18px}.company-details-grid>div{display:flex;flex-direction:column;gap:5px;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#fafbff}.company-details-grid small{color:var(--muted);font-size:10px}.company-details-grid b,.company-details-grid a{font-size:11px;overflow-wrap:anywhere}.company-details-grid a{color:#4b5fd1;text-decoration:none}.company-details-grid .wide{grid-column:1/-1}@media(max-width:580px){.company-details-grid{grid-template-columns:1fr}}
 
 .field-help{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.6}
+
+/* ZIGTech V2 palette and right-side desktop navigation */
+:root { --brand: #c5f345; --brand-ink: #17200d; --shell-dark: #191e1c; }
+body { background: #f6f7f5; color: #19201d; }
+.button.primary { background: var(--brand); color: var(--brand-ink); box-shadow: none; }
+.button.primary:hover { background: #b3df36; }
+.form input:focus, .form select:focus { outline: 2px solid #89b629; outline-offset: 1px; }
+.brand-mark { background: var(--brand); color: var(--brand-ink); box-shadow: none; }
+.ops-tabs button.selected, .ops-nav button.active { background: #e8f6bd; color: var(--brand-ink); }
+.ops-shell .workspace-top { background: var(--shell-dark); color: white; }
+.ops-shell .workspace-top .login-brand small { color: #bfc7c2; }
+.ops-shell .workspace-top .ops-nav, .ops-shell .workspace-top .ops-nav a { color: inherit; }
+@media (min-width: 1100px) {
+  .ops-shell { display: grid; grid-template-columns: 224px minmax(0,1fr); align-items: start; }
+  .ops-shell .workspace-top { position: sticky; top: 0; height: 100vh; border: 0; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 24px 16px; gap: 28px; }
+  .ops-shell .workspace-top .ops-nav { display: grid; gap: 8px; }
+  .ops-shell .workspace-top .ops-nav a, .ops-shell .workspace-top .ops-nav button { text-align: start; padding: 10px 12px; }
+  .ops-shell .workspace-content { width: 100%; min-width: 0; }
+}

@@ -116,3 +116,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_shifts_id_company ON shifts(id, company_id
 CREATE INDEX IF NOT EXISTS idx_shift_assignments_employee_date ON employee_shift_assignments(company_id, employee_id, starts_on, ends_on);
 
 CREATE INDEX IF NOT EXISTS idx_leave_company_status ON leave_requests(company_id, status, starts_on);
+
+CREATE TABLE IF NOT EXISTS branch_manager_assignments (
+  user_id TEXT PRIMARY KEY,
+  company_id TEXT NOT NULL,
+  branch_id TEXT NOT NULL,
+  FOREIGN KEY (user_id, company_id) REFERENCES users(id, company_id),
+  FOREIGN KEY (branch_id, company_id) REFERENCES branches(id, company_id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_manual_attendance_punch ON attendance_events(company_id, employee_id, occurred_at)
+  WHERE device_id IS NULL AND verify_mode='manual';

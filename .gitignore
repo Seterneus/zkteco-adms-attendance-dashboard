@@ -6,3 +6,9 @@ out/
 .env.*.local
 *.tsbuildinfo
 npm-debug.log*
+
+*.db
+*.db-shm
+*.db-wal
+.vercel/
+__pycache__/

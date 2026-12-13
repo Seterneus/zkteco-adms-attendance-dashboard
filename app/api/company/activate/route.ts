@@ -20,13 +20,19 @@ export async function POST(request: Request) {
     });
     const invite = inviteResult.rows[0];
     if (!invite) return NextResponse.json({ error: "رابط التفعيل غير صالح أو انتهت صلاحيته. اطلب دعوة جديدة." }, { status: 400 });
-    const claimed = await db.execute({ sql: `UPDATE user_invitations SET used_at=datetime('now') WHERE id=? AND used_at IS NULL AND expires_at > datetime('now')`, args: [invite.id] });
-    if (Number(claimed.rowsAffected) !== 1) return NextResponse.json({ error: "تم استخدام رابط التفعيل بالفعل." }, { status: 409 });
     const passwordHash = hashPassword(body.password);
-    const updated = await db.execute({ sql: `UPDATE users SET password_hash=?, status='active', updated_at=datetime('now') WHERE id=? AND company_id=? AND status='invited'`, args: [passwordHash, invite.user_id, invite.company_id] });
-    if (Number(updated.rowsAffected) !== 1) return NextResponse.json({ error: "تعذر تفعيل الحساب." }, { status: 409 });
+    const [updated] = await db.batch([
+      { sql: `UPDATE users SET password_hash=?, status='active', updated_at=datetime('now')
+              WHERE id=? AND company_id=? AND status='invited' AND deleted_at IS NULL
+              AND EXISTS (SELECT 1 FROM user_invitations WHERE id=? AND user_id=users.id AND company_id=users.company_id AND used_at IS NULL AND expires_at>datetime('now'))`,
+        args: [passwordHash, invite.user_id, invite.company_id, invite.id] },
+      { sql: `UPDATE user_invitations SET used_at=datetime('now') WHERE id=? AND used_at IS NULL
+              AND EXISTS (SELECT 1 FROM users WHERE id=user_invitations.user_id AND company_id=user_invitations.company_id AND password_hash=?)`,
+        args: [invite.id, passwordHash] },
+    ], "write");
+    if (updated.rowsAffected !== 1) return NextResponse.json({ error: "تعذر تفعيل الحساب." }, { status: 409 });
     const session = issueCompanySession(String(invite.user_id), String(invite.company_id), String(invite.role));
-    const response = NextResponse.json({ ok: true });
+    const response = NextResponse.json({ ok: true, role: invite.role });
     response.cookies.set(companySessionCookie, session.value, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: session.maxAge });
     return response;
   } catch (error) {

@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const user = result.rows[0];
     if (!user || !checkPassword(body.password, user.password_hash ? String(user.password_hash) : null)) return NextResponse.json({ error: "بيانات تسجيل الدخول غير صحيحة." }, { status: 401 });
     const session = issueCompanySession(String(user.id), String(user.company_id), String(user.role));
-    const response = NextResponse.json({ ok: true });
+    const response = NextResponse.json({ ok: true, role: user.role });
     response.cookies.set(companySessionCookie, session.value, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: session.maxAge });
     return response;
   } catch (error) {

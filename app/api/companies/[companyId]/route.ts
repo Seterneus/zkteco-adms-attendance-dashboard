@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { isPlatformAdmin } from "@/lib/session";
@@ -13,6 +14,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ compa
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "صيغة البيانات غير صحيحة." }, { status: 400 }); }
 
+  const licenseEndsOn = typeof body.licenseEndsOn === "string" ? body.licenseEndsOn : undefined;
+  const companyStatus = body.status;
+  if (companyStatus !== undefined && !["active","suspended"].includes(String(companyStatus))) return NextResponse.json({ error: "حالة الاشتراك غير صالحة." }, { status: 400 });
+  if (licenseEndsOn && (!/^\d{4}-\d{2}-\d{2}$/.test(licenseEndsOn) || !Number.isFinite(Date.parse(licenseEndsOn)) || new Date(licenseEndsOn).toISOString().slice(0,10) !== licenseEndsOn)) return NextResponse.json({ error: "تاريخ انتهاء الاشتراك غير صالح." }, { status: 400 });
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
@@ -50,6 +55,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ compa
         sql: `UPDATE users SET password_hash=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=(SELECT id FROM users WHERE company_id=? AND role='company_admin' AND deleted_at IS NULL ORDER BY created_at ASC LIMIT 1) AND company_id=?`,
         args: [hashPassword(adminPassword), companyId, companyId],
       });
+    }
+    if (companyStatus !== undefined || licenseEndsOn !== undefined) {
+      updates.push({ sql: "UPDATE companies SET status=coalesce(?,status), trial_ends_at=CASE WHEN ? THEN ? ELSE trial_ends_at END WHERE id=? AND deleted_at IS NULL", args: [typeof companyStatus === "string" ? companyStatus : null, licenseEndsOn !== undefined ? "1" : "0", licenseEndsOn ? licenseEndsOn + "T23:59:59.999Z" : null, companyId] });
+      updates.push({ sql: "INSERT INTO audit_logs (id,company_id,action,entity_type,entity_id,metadata) VALUES (?,?,'subscription.manual_update','company',?,?)", args: [randomUUID(),companyId,companyId,JSON.stringify({status:companyStatus,licenseEndsOn,plan})] });
     }
     await db.batch(updates, "write");
     return NextResponse.json({ ok: true });

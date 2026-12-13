@@ -6,6 +6,7 @@ export const runtime = "nodejs";
 
 export async function GET() {
   const session = await getCompanySession();
+  if (!session && await getCompanySession("branch")) return NextResponse.json({ role: "branch_manager" });
   if (!session) return NextResponse.json({ error: "سجّل الدخول إلى حساب الشركة أولًا." }, { status: 401 });
   try {
     const result = await getDb().execute({

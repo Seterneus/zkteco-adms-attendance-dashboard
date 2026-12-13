@@ -7,6 +7,7 @@ type Branch = { id: string; name: string; code: string; city: string | null; add
 type Employee = { id: string; employee_code: string; name: string; email: string | null; phone: string | null; department: string | null; status: string; branch_id: string; branch_name: string; shift_id?: string | null; shift_name?: string | null };
 
 export default function WorkspacePage() {
+  const [role, setRole] = useState("");
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -25,6 +26,8 @@ export default function WorkspacePage() {
       const body = await response.json();
       if (response.status === 401) { setWorkspace(null); return; }
       if (!response.ok) throw new Error(body.error || "تعذر تحميل مساحة الشركة.");
+      if (body.role === "branch_manager") { window.location.replace("/workspace/branch"); return; }
+      setRole(body.role);
       setWorkspace(body.workspace as Workspace);
       const [branchResponse, employeeResponse] = await Promise.all([
         fetch("/api/company/branches", { cache: "no-store" }),
@@ -144,7 +147,7 @@ export default function WorkspacePage() {
   const editingEmployee = employeeEditor || null;
 
   return <main className="workspace-shell">
-    <header className="workspace-top"><div className="login-brand"><span className="brand-mark">ZT</span><span><b>ZIGTech</b><small>TIME ATTENDANCE</small></span></div><div className="workspace-identity"><span>{workspace.name}</span><button className="button secondary" onClick={logout}>تسجيل الخروج</button><a className="button primary" href="/workspace/operations">الأجهزة والحضور</a></div></header>
+    <header className="workspace-top"><div className="login-brand"><span className="brand-mark">ZT</span><span><b>ZIGTech</b><small>TIME ATTENDANCE</small></span></div><div className="workspace-identity"><span>{workspace.name}</span>{role === "company_admin" && <a className="button secondary" href="/workspace/team">فريق الشركة</a>}<button className="button secondary" onClick={logout}>تسجيل الخروج</button><a className="button primary" href="/workspace/operations">الأجهزة والحضور</a></div></header>
     <section className="workspace-content">
       <div className="workspace-welcome"><div><div className="eyebrow">مساحة الشركة</div><h1>أهلًا {workspace.admin_name}</h1><p>إدارة بيانات {workspace.name} والفروع والموظفين.</p><span className="slug-chip">رمز الشركة <code dir="ltr">{workspace.slug}</code><button aria-label="نسخ رمز الشركة" onClick={() => void navigator.clipboard.writeText(workspace.slug)}>نسخ</button></span></div><span className="plan-pill trial">الباقة: {workspace.plan}</span></div>
       <div className="stats-grid"><article className="stat-card"><div className="stat-icon blue">⌂</div><span>الفروع</span><strong>{workspace.branches_count}</strong><small>الفروع المسجلة</small></article><article className="stat-card"><div className="stat-icon purple">♙</div><span>الموظفون</span><strong>{workspace.employees_count}</strong><small>الموظفون المسجلون</small></article><article className="stat-card"><div className="stat-icon green">▣</div><span>الأجهزة</span><strong>{workspace.devices_count}</strong><small>أجهزة الحضور</small></article><article className="stat-card"><div className="stat-icon orange">◷</div><span>المنطقة الزمنية</span><strong className="timezone-value">{workspace.timezone}</strong><small>توقيت الشركة</small></article></div>
