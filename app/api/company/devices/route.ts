@@ -12,12 +12,12 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "سجّل الدخول إلى حساب الشركة أولًا." }, { status: 401 });
   try {
     const result = await getDb().execute({
-      sql: `SELECT d.id, d.serial_number, d.name, d.model, d.protocol, d.last_seen_at, d.status, d.branch_id,
+      sql: `SELECT d.id, d.serial_number, d.name, d.model, d.protocol, d.last_seen_at, CASE WHEN d.status='disabled' THEN 'disabled' WHEN d.last_seen_at>=? THEN 'online' ELSE 'offline' END AS status, d.branch_id,
             b.name AS branch_name, b.code AS branch_code
             FROM devices d LEFT JOIN branches b ON b.id=d.branch_id AND b.company_id=d.company_id
             JOIN companies c ON c.id=d.company_id
             WHERE d.company_id=? AND d.deleted_at IS NULL AND c.status='active' ORDER BY d.created_at DESC`,
-      args: [session.companyId],
+      args: [new Date(Date.now()-15*60000).toISOString(),session.companyId],
     });
     return NextResponse.json({ devices: result.rows });
   } catch (error) {
