@@ -150,3 +150,31 @@
 @keyframes zt-loading-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .zt-loading-ring { animation: none; } }
 .zt-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* Calm, readable ZIGTech workspace */
+.zt-workspace{--zt-bg:#f5f6f3;--zt-surface:#fff;--zt-ink:#252a27;--zt-muted:#656e65;--zt-line:#e3e7e0;--zt-raised:#eef1eb;--zt-accent:#526c36;--zt-accent-text:#45632b;--zt-nav:#fff;--zt-nav-active:#eaf2df;--zt-nav-border:#dce7cf;font-size:14px;line-height:1.75;font-weight:400}
+.zt-workspace[data-theme="dark"]{--zt-bg:#181b19;--zt-surface:#202421;--zt-ink:#e8ece6;--zt-muted:#abb5ab;--zt-line:#363d36;--zt-raised:#2a302a;--zt-nav:#202421;--zt-accent:#baff24;--zt-accent-text:#baff24;--zt-nav-active:#303d26;--zt-nav-border:#45593a}
+.zt-workspace-authenticated{grid-template-columns:240px minmax(0,1fr)}
+.zt-sidebar{padding:24px 16px;gap:28px}
+.zt-sidebar nav{gap:6px}
+.zt-sidebar nav a,.zt-signout{font-size:13px;font-weight:450;border-radius:11px;min-height:44px}
+.zt-sidebar nav a[aria-current="page"]{font-weight:550}
+.zt-brand{font-weight:600}
+.zt-topbar{min-height:72px}
+.zt-topbar button{font-weight:450;border-radius:10px}
+.zt-workspace h1{font-size:clamp(21px,2.6vw,29px);font-weight:550;letter-spacing:0}
+.zt-workspace :is(h2,h3,h4,.panel-heading h2,.modal h2){font-weight:550;letter-spacing:0}
+.zt-workspace :is(.panel-heading h2,.modal h2){font-size:17px}
+.zt-workspace :is(.panel,.stat-card,.login-card,.modal,.workspace-welcome){border-radius:16px}
+.zt-workspace .panel-heading{padding:20px;gap:12px}
+.zt-workspace :is(.button,.form label){font-weight:500;font-size:13px}
+.zt-workspace .button{border-radius:10px;min-height:40px}
+.zt-workspace :is(th,td){font-size:13px;padding:13px 14px}
+.zt-workspace th{font-weight:500;color:var(--zt-muted)}
+.zt-workspace td b{font-weight:500}
+.zt-workspace .table-scroll{border-radius:12px}
+.zt-workspace .form{gap:16px}
+.zt-workspace .protocol-note{padding:16px;line-height:1.8}
+.zt-workspace :is(input,select,textarea){font-weight:400}
+@media(max-width:900px){.zt-sidebar[data-open="true"]{top:72px;height:calc(100dvh - 72px);box-shadow:0 12px 40px #0002}}
+@media(max-width:520px){.zt-workspace .workspace-content{padding:14px}.zt-workspace .panel-heading{padding:16px}.zt-workspace .button{white-space:normal}}
