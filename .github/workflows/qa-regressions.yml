@@ -15,3 +15,20 @@ jobs:
       - run: npm ci
       - run: npx tsx tests/shift-window.test.ts
       - run: npx tsc --noEmit
+      - run: npx tsx tests/monthly-xlsx.test.ts
+      - run: |
+          python3 - <<'PY'
+          import zipfile, xml.etree.ElementTree as E
+          with zipfile.ZipFile('/tmp/zigtech-qa.xlsx') as z:
+              assert z.testzip() is None
+              for n in z.namelist(): E.fromstring(z.read(n))
+              ns={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+              root=E.fromstring(z.read('xl/worksheets/sheet1.xml'))
+              assert len(root.findall('s:sheetData/s:row',ns))==106
+              assert root.find("s:sheetData/s:row/s:c[@r='B4']/s:v",ns).text=='100'
+              assert root.find("s:sheetData/s:row/s:c[@r='D4']/s:v",ns).text=='2200'
+              assert root.find("s:sheetData/s:row/s:c[@r='F4']/s:v",ns).text=='200'
+              assert root.find("s:sheetData/s:row/s:c[@r='H4']/s:v",ns).text=='100'
+              assert root.find('s:sheetViews/s:sheetView',ns).attrib['rightToLeft']=='1'
+              print('PASS: XLSX archive, XML, 100 employee rows, totals, RTL')
+          PY
