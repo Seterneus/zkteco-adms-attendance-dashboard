@@ -12,13 +12,13 @@ export const useWorkspaceLanguage = () => useContext(Locale);
 
 const navigation = [
   { path: "/workspace", label: "نظرة عامة", icon: "overview" },
-  { path: "/workspace?view=employees", label: "الموظفون", icon: "users" },
-  { path: "/workspace?view=branches", label: "الفروع", icon: "branch" },
-  { path: "/workspace/operations?view=devices", label: "الأجهزة", icon: "device" },
+  { path: "/workspace/employees", label: "الموظفون", icon: "users" },
+  { path: "/workspace/branches", label: "الفروع", icon: "branch" },
+  { path: "/workspace/devices", label: "الأجهزة", icon: "device" },
   { path: "/workspace/transactions", label: "سجل الحركات", icon: "list" },
-  { path: "/workspace/operations?view=shifts", label: "الورديات", icon: "clock" },
-  { path: "/workspace/operations?view=attendance", label: "تقارير الحضور", icon: "report" },
-  { path: "/workspace/operations?view=leaves", label: "الإجازات", icon: "calendar" },
+  { path: "/workspace/shifts", label: "الورديات", icon: "clock" },
+  { path: "/workspace/attendance", label: "تقارير الحضور", icon: "report" },
+  { path: "/workspace/leaves", label: "الإجازات", icon: "calendar" },
   { path: "/workspace/team", label: "فريق الشركة", icon: "users", admin: true },
 ];
 
@@ -78,8 +78,8 @@ export function WorkspaceFrame({ children }: { children: React.ReactNode }) {
   const items = branchMode ? [{ path: "/workspace/branch", label: "سجل الفرع", icon: "list" }] :
     navigation.filter(item => !item.admin || identity?.role === "company_admin");
   const current = items.find(item => {
-    const [path, query] = item.path.split("?view=");
-    return path === pathname && (query ?? "") === view;
+    const canonical = pathname === "/workspace" && ["employees","branches"].includes(view) ? "/workspace/"+view : pathname === "/workspace/operations" ? "/workspace/"+view : pathname;
+    return item.path === canonical;
   });
   async function signOut() {
     const result = await fetch("/api/company/logout", { method: "POST" });
