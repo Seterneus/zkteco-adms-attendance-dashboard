@@ -175,3 +175,9 @@ CREATE TABLE IF NOT EXISTS device_user_candidates (
  PRIMARY KEY(company_id,device_id,employee_code),
  FOREIGN KEY(device_id,company_id) REFERENCES devices(id,company_id)
 );
+
+CREATE TABLE IF NOT EXISTS company_branding (
+ company_id TEXT PRIMARY KEY REFERENCES companies(id),
+ logo_base64 TEXT NOT NULL,
+ updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
