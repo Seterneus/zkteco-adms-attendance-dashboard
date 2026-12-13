@@ -1,4 +1,5 @@
 import "./workspace.css";
+import "./attendance-overview.css";
 import { Suspense } from "react";
 import { WorkspaceFrame } from "./workspace-frame";
 

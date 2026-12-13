@@ -29,9 +29,12 @@ export default function OperationsPage() {
   const [reportMonth, setReportMonth] = useState(localMonth("Asia/Riyadh"));
   const [timezone, setTimezone] = useState("Asia/Riyadh");
   const [companyName, setCompanyName] = useState("");
-  const view = useSearchParams().get("view");
+  const search = useSearchParams();
+  const view = search.get("view");
+  const addDevice = search.get("add") === "device";
   const section = view === "shifts" || view === "attendance" || view === "leaves" ? view : "devices";
   const [modal, setModal] = useState<Modal>(null);
+  useEffect(() => { if (addDevice && section === "devices") setModal({ type: "device" }); }, [addDevice, section]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

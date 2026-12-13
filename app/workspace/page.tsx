@@ -1,7 +1,7 @@
 "use client";
 
 import { BrandMark } from "@/components/brand-mark";
-import Link from "next/link";
+import AttendanceOverview from "./attendance-overview";
 import { useSearchParams } from "next/navigation";
 import { useWorkspaceLanguage } from "./workspace-frame";
 import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from "react";
@@ -150,8 +150,7 @@ export default function WorkspacePage() {
 
   return <main className="workspace-shell">
     <section className="workspace-content">
-      {!view && <><div className="workspace-welcome"><div><div className="eyebrow">{t("مساحة الشركة")}</div><h1>{t("أهلًا") + " "}{workspace.admin_name}</h1><span className="slug-chip">{t("رمز الشركة") + " "}<code dir="ltr">{workspace.slug}</code><button aria-label={t("نسخ رمز الشركة")} onClick={() => void navigator.clipboard.writeText(workspace.slug)}>{t("نسخ")}</button></span></div><span className="plan-pill trial">{t("الباقة:") + " "}{t(({trial:"تجريبية",starter:"أساسية",business:"أعمال",enterprise:"مؤسسات"} as Record<string,string>)[workspace.plan] ?? workspace.plan)}</span></div>
-      <div className="stats-grid"><Link href="/workspace?view=branches" className="stat-card zt-shortcut"><div className="stat-icon blue">⌂</div><span>{t("الفروع")}</span><strong>{workspace.branches_count}</strong><small>{t("الفروع المسجلة")}</small></Link><Link href="/workspace?view=employees" className="stat-card zt-shortcut"><div className="stat-icon purple">♙</div><span>{t("الموظفون")}</span><strong>{workspace.employees_count}</strong><small>{t("الموظفون المسجلون")}</small></Link><Link href="/workspace/operations?view=devices" className="stat-card zt-shortcut"><div className="stat-icon green">▣</div><span>{t("الأجهزة")}</span><strong>{workspace.devices_count}</strong><small>{t("أجهزة الحضور")}</small></Link><article className="stat-card"><div className="stat-icon orange">◷</div><span>{t("المنطقة الزمنية")}</span><strong className="timezone-value">{workspace.timezone}</strong><small>{t("توقيت الشركة")}</small></article></div></>}
+      {!view && <AttendanceOverview branches={branches} />}
       {error && <p className="workspace-error" role="alert">{t(error)}</p>}{notice && <p className="ops-notice" role="status">{t(notice)}</p>}
       {view === "branches" && <section className="panel branch-panel"><div className="panel-heading"><div><h2>{t("فروع الشركة")}</h2><p>{t("أضف الفروع وحدّث بياناتها. انقل الموظفين والأجهزة قبل أرشفة الفرع.")}</p></div><button className="button primary" onClick={() => setBranchEditor(null)}>{t("+ إضافة فرع")}</button></div>
         <div className="table-scroll"><table><thead><tr><th>{t("اسم الفرع")}</th><th>{t("الرمز")}</th><th>{t("المدينة")}</th><th>{t("الموظفون")}</th><th>{t("الأجهزة")}</th><th>{t("الإجراءات")}</th></tr></thead><tbody>
