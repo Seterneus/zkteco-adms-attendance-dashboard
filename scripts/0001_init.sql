@@ -153,3 +153,25 @@ CREATE TABLE IF NOT EXISTS direct_adms_inbox (
  first_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
  last_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+
+CREATE TABLE IF NOT EXISTS device_user_sync_jobs (
+ id TEXT PRIMARY KEY,
+ company_id TEXT NOT NULL REFERENCES companies(id),
+ device_id TEXT NOT NULL,
+ direction TEXT NOT NULL CHECK(direction IN ('pull','push')),
+ state TEXT NOT NULL DEFAULT 'queued' CHECK(state IN ('queued','dispatched','completed','failed','cancelled')),
+ employee_code TEXT,
+ employee_name TEXT,
+ created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ FOREIGN KEY(device_id,company_id) REFERENCES devices(id,company_id)
+);
+CREATE INDEX IF NOT EXISTS idx_sync_jobs_device ON device_user_sync_jobs(company_id,device_id,state,created_at);
+CREATE TABLE IF NOT EXISTS device_user_candidates (
+ company_id TEXT NOT NULL REFERENCES companies(id),
+ device_id TEXT NOT NULL,
+ employee_code TEXT NOT NULL,
+ employee_name TEXT NOT NULL,
+ received_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ PRIMARY KEY(company_id,device_id,employee_code),
+ FOREIGN KEY(device_id,company_id) REFERENCES devices(id,company_id)
+);
