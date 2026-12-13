@@ -32,6 +32,10 @@ async function main(){
  await db.execute("UPDATE device_sync_delivery SET last_attempt_at='2000-01-01T00:00:00Z'");
  assert.equal(await syncPoll(db,"a","device-a"),cmd);
  assert.equal((await db.execute("SELECT attempts FROM device_sync_delivery")).rows[0].attempts,2);
+ assert.equal((await syncUsers(db,"a","device-a","USER PIN=000101\tName=New Employee\tUID=99\tPri=14\tVerify=1\tCard=12345678\tPasswd=secret\tGrp=2")).status,200);
+ const profile=(await db.execute("SELECT * FROM device_employee_profiles WHERE employee_code='000101'")).rows[0];
+ assert.equal(profile.terminal_uid,"99");assert.equal(profile.reported_privilege,"14");assert.equal(profile.reported_verify_mode,"1");assert.equal(profile.card_present,1);assert.equal(profile.password_present,1);assert.equal(profile.group_code,"2");assert.ok(!JSON.stringify(profile).includes("secret"));assert.ok(!JSON.stringify(profile).includes("12345678"));
+ assert.equal((await db.execute("SELECT employee_code FROM employees WHERE employee_code='000101'")).rows[0].employee_code,"000101");
  process.env.ADMS_USER_SYNC_ENABLED="false";
  assert.equal(await syncPoll(db,"a","device-a"),"OK");
  console.log("PASS: 100 roster records, duplicate replay, existing names, tenant isolation, numeric ACK and retry");
