@@ -181,3 +181,13 @@ CREATE TABLE IF NOT EXISTS company_branding (
  logo_base64 TEXT NOT NULL,
  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+
+CREATE TABLE IF NOT EXISTS device_auto_sync (
+ company_id TEXT NOT NULL,
+ device_id TEXT NOT NULL,
+ enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)),
+ last_requested_at TEXT,
+ last_received_at TEXT,
+ PRIMARY KEY(company_id,device_id),
+ FOREIGN KEY(device_id,company_id) REFERENCES devices(id,company_id)
+);
