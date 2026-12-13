@@ -40,5 +40,7 @@ export function shiftMetrics(date:string,shift:ShiftHours,grace:number,punches:s
     late=Math.max(0,offset(first)-start-grace);
     if(last) {early=Math.max(0,end-offset(last));overtime=Math.max(0,offset(last)-end);}
   }
-  return {first,last,count:distinct.length,incomplete,late,early,overtime};
+  const elapsed=first&&last?Date.parse(last)-Date.parse(first):NaN;
+  const grossMinutes=Number.isFinite(elapsed)&&elapsed>=0?Math.floor(elapsed/60000):null;
+  return {first,last,count:distinct.length,incomplete,late,early,overtime,grossMinutes};
 }
