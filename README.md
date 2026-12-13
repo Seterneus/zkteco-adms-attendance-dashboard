@@ -41,3 +41,6 @@ Vercel hosts the web application and request APIs; it does not keep the persiste
 ## Deploy to Vercel
 
 Connect this repository to Vercel, configure the environment variables for the intended environment, then deploy. Run `npm run db:migrate` against the target Turso database before using the app. Keep production data separate from test data. The platform admin email/password, database token, session secret, and optional email provider key must remain server-side environment variables.
+
+## Direct cloud ADMS discovery experiment
+The HTTPS application exposes GET /iclock/cdata?SN=... and GET /iclock/getrequest?SN=... for discovery only. The platform administrator can see unverified serials in the Direct cloud discovery panel. The endpoint intentionally returns 403 after recording an unverified connection; it does not acknowledge ATTLOG uploads or modify official device/attendance records. Use a separate test terminal supporting HTTPS on port 443. Do not change existing production terminal settings. Serial numbers are not credentials. Actual attendance ingestion requires a device-authentication method supported by the firmware and verified protocol behavior. HTTP-only devices may not work through Vercel's HTTPS redirects. The existing trusted gateway remains available.

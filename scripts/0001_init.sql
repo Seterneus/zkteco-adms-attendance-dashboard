@@ -147,3 +147,9 @@ CREATE TABLE IF NOT EXISTS adms_discoveries (
  PRIMARY KEY(company_id, serial),
  FOREIGN KEY(device_id, company_id) REFERENCES devices(id, company_id)
 );
+
+CREATE TABLE IF NOT EXISTS direct_adms_inbox (
+ serial TEXT PRIMARY KEY,
+ first_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ last_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
