@@ -142,3 +142,11 @@
 .zt-workspace .zt-workdays label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; background: var(--zt-raised); border-radius: 6px; }
 .zt-workspace .zt-workdays input[type="checkbox"] { inline-size: 16px; block-size: 16px; min-height: 0; padding: 0; }
 .zt-workspace :is(.slug-chip,.slug-chip code,.stat-card span,.token-panel small,.protocol-note,.status-pill) { font-size: 13px; }
+
+.zt-topbar .zt-theme-button { display: inline-grid; place-items: center; inline-size: 40px; block-size: 38px; padding: 0; }
+.zt-loading { min-height: 55dvh; display: grid; place-content: center; justify-items: center; gap: 11px; padding: 18px; color: var(--zt-muted, #50594d); background: transparent; font-size: 14px; }
+.zt-loading-inline { min-height: 170px; }
+.zt-loading-ring { inline-size: 20px; block-size: 20px; border: 2px solid currentColor; border-inline-start-color: transparent; border-radius: 50%; color: var(--zt-accent, #2e7d1a); animation: zt-loading-turn .85s linear infinite; }
+@keyframes zt-loading-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .zt-loading-ring { animation: none; } }
+.zt-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

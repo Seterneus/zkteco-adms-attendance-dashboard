@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
+import { WorkspaceLoading } from "./workspace-loading";
 import { useWorkspaceLanguage } from "./workspace-frame";
 
 type Counts = { present: number; late: number; absent: number; expected: number; singlePunch: number; unassigned: number };
@@ -68,11 +69,11 @@ export default function AttendanceOverview({ branches }: { branches: ReadonlyArr
           <option value="">{t("كل الفروع")}</option>
           {activeBranches.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
-        <Link className="button primary" href="/workspace/operations?view=devices&add=device">{t("+ تسجيل جهاز")}</Link>
+        <Link className="button primary" href={activeBranches.length ? "/workspace/operations?view=devices&add=device" + (branch ? "&branch=" + encodeURIComponent(branch) : "") : "/workspace?view=branches"}>{t(activeBranches.length ? "إضافة جهاز" : "إضافة فرع")}</Link>
       </div>
     </header>
     {failed && <p className="workspace-error" role="alert">{t("تعذر تحميل لوحة الحضور.")}</p>}
-    {!overview && !failed && <div className="attendance-card attendance-loading" role="status">{t("جارٍ تحميل بيانات الحضور")}</div>}
+    {!overview && !failed && <WorkspaceLoading compact label={t("جارٍ تحميل بيانات الحضور")} />}
     {overview && (() => {
       const { summary, devices } = overview;
       const attendanceRate = Math.round(ratio(overview.scheduledPresent, summary.expected));

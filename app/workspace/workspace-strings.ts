@@ -86,6 +86,8 @@ export const english: Record<string, string> = {
   "لم تتم إضافة موظفين بعد.": "No employees yet.",
   "بيانات الفرع": "Branch details",
   "تعديل فرع": "Edit branch",
+  "إضافة جهاز": "Add device",
+  "تلاقي الرقم التسلسلي على ملصق الجهاز أو في إعداداته.": "Find the serial number on the device label or in its settings.",
   "إضافة فرع": "Add branch",
   "إغلاق": "Close",
   "اسم الفرع *": "Branch name *",

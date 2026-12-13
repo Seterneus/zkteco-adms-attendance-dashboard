@@ -2,7 +2,8 @@ import "./workspace.css";
 import "./attendance-overview.css";
 import { Suspense } from "react";
 import { WorkspaceFrame } from "./workspace-frame";
+import { WorkspaceLoading } from "./workspace-loading";
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<div className="center-screen" aria-busy="true">ZIGTech</div>}><WorkspaceFrame>{children}</WorkspaceFrame></Suspense>;
+  return <Suspense fallback={<WorkspaceLoading />}><WorkspaceFrame>{children}</WorkspaceFrame></Suspense>;
 }

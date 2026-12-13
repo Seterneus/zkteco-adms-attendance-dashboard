@@ -36,6 +36,13 @@ function Icon({ name }: { name: string }) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
 }
 
+function ThemeIcon({ dark }: { dark: boolean }) {
+  return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    {dark ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19" /></> :
+      <path d="M20.7 15.4A8.9 8.9 0 0 1 8.6 3.3 9 9 0 1 0 20.7 15.4Z" />}
+  </svg>;
+}
+
 type Identity = { role: string; name?: string };
 export function WorkspaceFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -95,7 +102,7 @@ export function WorkspaceFrame({ children }: { children: React.ReactNode }) {
           </div>
           <div className="zt-preferences">
             <button type="button" lang={language === "ar" ? "en" : "ar"} onClick={() => { const next = language === "ar" ? "en" : "ar"; setLanguage(next); localStorage.setItem("zigtech-language", next); }}>{language === "ar" ? "English" : "العربية"}</button>
-            <button type="button" aria-pressed={dark} onClick={() => { setDark(!dark); localStorage.setItem("zigtech-theme", dark ? "light" : "dark"); }}>{t(dark ? "الوضع الفاتح" : "الوضع الداكن")}</button>
+            <button className="zt-theme-button" type="button" aria-label={t(dark ? "الوضع الفاتح" : "الوضع الداكن")} title={t(dark ? "الوضع الفاتح" : "الوضع الداكن")} onClick={() => { setDark(!dark); localStorage.setItem("zigtech-theme", dark ? "light" : "dark"); }}><ThemeIcon dark={dark} /></button>
           </div>
         </header>
         {children}
