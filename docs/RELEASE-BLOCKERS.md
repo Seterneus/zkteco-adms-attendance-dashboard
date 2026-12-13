@@ -13,7 +13,7 @@ Status as of 2026-12-13. Implemented does not mean verified or released.
 | DB client reuse | Implemented in QA branch | Load and lifecycle test |
 | Direct ADMS | Separate experimental branch | Real WL30/MB10 TLS/auth, ATTLOG retry and dedup; no serial-only authentication |
 | Device enrollment | Open | Verified ownership, assignment and revocation; shared endpoint without per-company DNS |
-| Device user sync | Open | Supported commands and firmware tests; no biometric templates without separate privacy review |
+| Device user sync | Queue, review/import API and bilingual workspace UI implemented; device command transport pending | Supported commands and firmware tests; no biometric templates without separate privacy review |
 | Hikvision | Open | Native ISUP integration and hardware test |
 | Licensing | Open | Enforce expiry and limits across all routes |
 | UI and branding | Open | Lime/charcoal, logo, Arabic/English, mobile and desktop visual tests |
