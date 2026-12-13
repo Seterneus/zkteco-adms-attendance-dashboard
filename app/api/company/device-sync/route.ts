@@ -11,7 +11,7 @@ export async function GET(request:Request){
  const db=getDb();
  try{
  const [jobs,candidates]=await Promise.all([
- db.execute({sql:"SELECT id,direction,state,employee_code,employee_name,created_at FROM device_user_sync_jobs WHERE company_id=? AND device_id=? ORDER BY created_at DESC LIMIT 100",args:[session.companyId,deviceId]}),
+ db.execute({sql:"SELECT j.id,j.direction,j.state,j.employee_code,j.employee_name,j.created_at,x.command_id,x.attempts,x.last_attempt_at,x.acknowledged_at,x.return_code FROM device_user_sync_jobs j LEFT JOIN device_sync_delivery x ON x.job_id=j.id WHERE j.company_id=? AND j.device_id=? ORDER BY j.created_at DESC LIMIT 100",args:[session.companyId,deviceId]}),
  db.execute({sql:"SELECT c.employee_code,c.employee_name,c.received_at, CASE WHEN e.id IS NULL THEN 0 ELSE 1 END AS exists_in_company FROM device_user_candidates c LEFT JOIN employees e ON e.company_id=c.company_id AND e.employee_code=c.employee_code WHERE c.company_id=? AND c.device_id=? ORDER BY c.employee_code LIMIT 500",args:[session.companyId,deviceId]})]);
  const config=await db.execute({sql:"SELECT enabled,last_requested_at,last_received_at FROM device_auto_sync WHERE company_id=? AND device_id=?",args:[session.companyId,deviceId]});
  return NextResponse.json({jobs:jobs.rows,candidates:candidates.rows,autoSync:config.rows[0]??{enabled:0,last_requested_at:null,last_received_at:null},transportEnabled:process.env.ADMS_USER_SYNC_ENABLED==="true"});
