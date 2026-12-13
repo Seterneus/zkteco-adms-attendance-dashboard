@@ -84,3 +84,25 @@
   .attendance-middle,.attendance-bottom { grid-template-columns: 1fr; }
 }
 @media(max-width:500px) { .attendance-heading { align-items: flex-start; flex-direction: column; } .attendance-plot { height: 140px; } }
+
+.attendance-overview{--attendance-hero:#242b25;--attendance-lime:#baff24;--attendance-late:#b8c8a8;--attendance-absent:#89928a}
+.attendance-heading h1{font-weight:550;font-size:clamp(24px,3vw,32px);letter-spacing:0}
+.attendance-card h2{font-size:15px;font-weight:500}
+.attendance-card{border-radius:18px;padding:clamp(16px,2vw,24px)}
+.attendance-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.attendance-hero{grid-column:span 2}
+.attendance-hero-total strong,.attendance-metric strong,.attendance-ring strong{font-weight:550;letter-spacing:-.025em}
+.attendance-metric strong{font-size:clamp(25px,3vw,36px)}
+.attendance-insight{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;border:1px solid var(--zt-line);border-radius:18px;padding:20px 24px;background:var(--zt-surface);margin-bottom:18px}
+.attendance-kicker{color:var(--zt-accent-text);font-size:12px;font-weight:500}
+.attendance-insight h2{font-size:19px;font-weight:550;margin:4px 0}
+.attendance-insight p{font-size:13px;color:var(--zt-muted)}
+.attendance-insight-actions{display:flex;gap:8px;flex-wrap:wrap}
+.attendance-insight-actions a{display:flex;gap:8px;align-items:center;color:var(--zt-ink);background:var(--zt-raised);border:1px solid var(--zt-line);padding:9px 12px;border-radius:10px;font-size:12px}
+.attendance-insight-actions strong{font-size:17px;font-weight:550}
+.attendance-click{color:var(--zt-ink);transition:border-color .16s,transform .16s}
+.attendance-click:hover{border-color:var(--zt-focus);transform:translateY(-2px)}
+.attendance-branches li strong,.attendance-latest td strong{font-weight:500}
+@media(max-width:1150px){.attendance-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.attendance-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-hero{grid-column:1/-1}.attendance-insight{padding:16px;gap:12px}.attendance-actions{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){.attendance-click{transition:none}.attendance-click:hover{transform:none}}
