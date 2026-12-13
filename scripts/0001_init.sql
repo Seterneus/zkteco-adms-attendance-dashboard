@@ -134,3 +134,16 @@ CREATE TABLE IF NOT EXISTS company_adms_settings (
  port INTEGER NOT NULL CHECK(port BETWEEN 1 AND 65535),
  device_limit INTEGER CHECK(device_limit IS NULL OR device_limit > 0)
 );
+
+CREATE TABLE IF NOT EXISTS adms_discoveries (
+ company_id TEXT NOT NULL REFERENCES companies(id),
+ serial TEXT NOT NULL,
+ source_ip TEXT NOT NULL,
+ domain TEXT NOT NULL,
+ port INTEGER NOT NULL,
+ first_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ last_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ device_id TEXT,
+ PRIMARY KEY(company_id, serial),
+ FOREIGN KEY(device_id, company_id) REFERENCES devices(id, company_id)
+);
