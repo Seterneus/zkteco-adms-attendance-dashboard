@@ -12,7 +12,7 @@ export async function GET() {
     const db = getDb();
     const result = await db.execute(`
       SELECT c.id, c.name, c.slug, c.email, c.phone, c.country, c.timezone, c.status,
-             c.plan, c.created_at,
+             c.plan, c.trial_ends_at, c.created_at,
              (SELECT u.name FROM users u WHERE u.company_id=c.id AND u.role='company_admin' AND u.deleted_at IS NULL ORDER BY u.created_at ASC LIMIT 1) AS admin_name,
              (SELECT u.email FROM users u WHERE u.company_id=c.id AND u.role='company_admin' AND u.deleted_at IS NULL ORDER BY u.created_at ASC LIMIT 1) AS admin_email,
              (SELECT u.status FROM users u WHERE u.company_id=c.id AND u.role='company_admin' AND u.deleted_at IS NULL ORDER BY u.created_at ASC LIMIT 1) AS admin_status,
