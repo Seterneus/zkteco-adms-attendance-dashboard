@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCompanySession } from "@/lib/company-auth";
 import { dailyAttendance, localDate, minuteOfDay } from "@/lib/daily-attendance";
+import { addDate } from "@/lib/shift-window";
 import { getDb } from "@/lib/db";
 
 type DayRows = Awaited<ReturnType<typeof dailyAttendance>>;
@@ -17,7 +18,8 @@ function summarize(rows: DayRows, date: string, today: string, nowMinute: number
     if (scheduled) counts.expected++;
     const [hour, minute] = String(row.shift_end ?? "00:00").split(":").map(Number);
     const overnight = String(row.shift_end) <= String(row.shift_start);
-    const shiftEnded = date < today || (!overnight && nowMinute >= hour * 60 + minute);
+    const endsOn = overnight ? addDate(date,1) : date;
+    const shiftEnded = endsOn < today || (endsOn === today && nowMinute >= hour * 60 + minute);
     if (worked(row)) {
       if (scheduled && Number(row.late_minutes) > 0) counts.late++;
       else counts.present++;
@@ -37,6 +39,7 @@ export async function GET(request: Request) {
     const result = await db.execute({ sql: "SELECT timezone FROM companies WHERE id=?", args: [session.companyId] });
     const timezone = String(result.rows[0]?.timezone ?? "Asia/Riyadh");
     const branchId = new URL(request.url).searchParams.get("branch") || null;
+    if(branchId){const allowed=await db.execute({sql:"SELECT id FROM branches WHERE company_id=? AND id=? AND status='active' AND deleted_at IS NULL",args:[session.companyId,branchId]});if(!allowed.rows.length)return NextResponse.json({error:"الفرع غير موجود"},{status:404});}
     const now = new Date();
     const today = localDate(now, timezone);
     const nowMinute = minuteOfDay(now.toISOString(), timezone);
@@ -65,9 +68,13 @@ export async function GET(request: Request) {
     const selected = (rows: DayRows) => branchId ? rows.filter(row => row.branch_id === branchId) : rows;
     const todayRows = selected(daily[6]);
     const summary = summarize(todayRows, today, today, nowMinute);
+    const scheduledPresent = todayRows.filter(row => row.shift_id && row.is_workday && row.status !== "leave" && worked(row)).length;
+    const pending=Math.max(0,summary.expected-scheduledPresent-summary.absent);
+    const previous=summarize(selected(daily[5]),dates[5],today,nowMinute);
     return NextResponse.json({
       today, timezone, updatedAt: now.toISOString(), summary,
-      scheduledPresent: todayRows.filter(row => row.shift_id && row.is_workday && row.status !== "leave" && worked(row)).length,
+      scheduledPresent, pending, previous,
+      approvedLeave:todayRows.filter(row=>row.status==="leave").length,
       week: daily.map((rows, index) => ({ date: dates[index], ...summarize(selected(rows), dates[index], today, nowMinute) })),
       branches: branchResult.rows.filter(branch => !branchId || branch.id === branchId).map(branch => {
         const rows = todayRows.filter(row => row.branch_id === branch.id);
