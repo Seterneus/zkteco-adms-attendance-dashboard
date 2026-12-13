@@ -1,3 +1,4 @@
+import { addDate, selectShiftPunches, shiftMetrics, type ShiftHours } from "@/lib/shift-window";
 import { monthlyXlsx } from "@/lib/monthly-xlsx";
 import { NextResponse } from "next/server";
 import { getCompanySession } from "@/lib/company-auth";
@@ -45,12 +46,12 @@ export async function GET(request: Request) {
     const monthEnd = `${year}-${String(monthNumber + 1 > 12 ? 1 : monthNumber + 1).padStart(2, "0")}-01`;
     const nextStart = monthNumber === 12 ? `${year + 1}-01-01` : monthEnd;
     const from = localMidnightUtc(monthStart, timezone);
-    const to = localMidnightUtc(nextStart, timezone);
+    const to = localMidnightUtc(addDate(nextStart,1), timezone);
     const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
     const [employeeResult, eventResult, assignmentResult, leaveResult] = await Promise.all([
       db.execute({ sql: `SELECT e.id, e.employee_code, e.name, e.department, e.hired_at, e.branch_id, b.name AS branch_name FROM employees e LEFT JOIN branches b ON b.id=e.branch_id AND b.company_id=e.company_id WHERE e.company_id=? AND e.deleted_at IS NULL AND e.status='active' ORDER BY b.name COLLATE NOCASE, e.name COLLATE NOCASE`, args: [session.companyId] }),
       db.execute({ sql: `SELECT a.employee_id, a.occurred_at FROM attendance_events a JOIN employees e ON e.id=a.employee_id AND e.company_id=a.company_id WHERE a.company_id=? AND a.occurred_at>=? AND a.occurred_at<? AND e.deleted_at IS NULL AND e.status='active' ORDER BY a.occurred_at`, args: [session.companyId, from.toISOString(), to.toISOString()] }),
-      db.execute({ sql: `SELECT a.employee_id, a.starts_on, a.ends_on, s.name, s.start_time, s.end_time, s.grace_minutes, s.workdays FROM employee_shift_assignments a JOIN shifts s ON s.id=a.shift_id AND s.company_id=a.company_id WHERE a.company_id=? AND a.starts_on<? AND (a.ends_on IS NULL OR a.ends_on>=?) AND s.status='active' ORDER BY a.starts_on DESC`, args: [session.companyId, nextStart, monthStart] }),
+      db.execute({ sql: `SELECT a.employee_id, a.starts_on, a.ends_on, s.name, s.start_time, s.end_time, s.grace_minutes, s.workdays FROM employee_shift_assignments a JOIN shifts s ON s.id=a.shift_id AND s.company_id=a.company_id WHERE a.company_id=? AND a.starts_on<? AND (a.ends_on IS NULL OR a.ends_on>=?) AND s.status='active' ORDER BY a.starts_on DESC`, args: [session.companyId, addDate(nextStart,1), addDate(monthStart,-1)] }),
       db.execute({ sql: `SELECT employee_id, leave_type, starts_on, ends_on FROM leave_requests WHERE company_id=? AND status='approved' AND starts_on<? AND ends_on>=?`, args: [session.companyId, nextStart, monthStart] }),
     ]);
     const events = new Map<string, Map<string, string[]>>();
@@ -77,7 +78,13 @@ export async function GET(request: Request) {
       const employeeAssignments = assignments.get(id) || [];
       const employeeLeaves = leaves.get(id) || [];
       let incompleteDays = 0, presentDays = 0, absentDays = 0, leaveDays = 0, daysOff = 0, unassignedDays = 0, lateDays = 0, lateMinutes = 0, earlyMinutes = 0, overtimeMinutes = 0, punchCount = 0;
-      const allPunches = [...days.values()].flat().sort();
+      const allPunches:string[] = [];
+      function shiftAt(d:string):ShiftHours {
+        const a=employeeAssignments.find(x=>String(x.starts_on)<=d && (!x.ends_on||String(x.ends_on)>=d));
+        if(!a)return null;
+        let wd=[0,1,2,3,4];try{const parsed=JSON.parse(String(a.workdays));if(Array.isArray(parsed))wd=parsed.map(Number);}catch{}
+        return wd.includes(new Date(d+"T12:00:00Z").getUTCDay())?{start_time:String(a.start_time),end_time:String(a.end_time)}:null;
+      }
       for (let day = 1; day <= daysInMonth; day++) {
         const date = `${month}-${String(day).padStart(2, "0")}`;
         if (date > today) continue;
@@ -90,29 +97,21 @@ export async function GET(request: Request) {
         let workdays = [0,1,2,3,4];
         try { const parsed = JSON.parse(String(assignment?.workdays || "[0,1,2,3,4]")); if (Array.isArray(parsed)) workdays = parsed.map(Number); } catch { /* use the default week */ }
         if (!workdays.includes(weekday)) { daysOff++; continue; }
-        const punches = days.get(date) || [];
+        const punches = selectShiftPunches(date,shiftAt(date),shiftAt(addDate(date,-1)),shiftAt(addDate(date,1)),days,p=>minuteOfDay(p,timezone));
+        allPunches.push(...punches);
         if (!assignment) { unassignedDays++; continue; }
         if (!punches.length) { absentDays++; continue; }
         presentDays++; punchCount += punches.length;
         if (assignment) {
-          const [startHour, startMinute] = String(assignment.start_time).split(":").map(Number);
-          const [endHour, endMinute] = String(assignment.end_time).split(":").map(Number);
-          const start = startHour * 60 + startMinute;
-          let end = endHour * 60 + endMinute;
-          let first = minuteOfDay(punches[0], timezone);
-          let last = minuteOfDay(punches[punches.length - 1], timezone);
-          if (end <= start) end += 1440;
-          if (end > 1440 && first < start) last += 1440;
-          const late = Math.max(0, first - start - Number(assignment.grace_minutes || 0));
-          if (late > 0) lateDays++;
-          lateMinutes += late;
-          if (new Set(punches).size < 2) incompleteDays++;
-          else {
-            earlyMinutes += Math.max(0, end - last);
-            overtimeMinutes += Math.max(0, last - end);
-          }
+          const metrics=shiftMetrics(date,shiftAt(date),Number(assignment.grace_minutes||0),punches,p=>localDate(p,timezone),p=>minuteOfDay(p,timezone));
+          if((metrics.late??0)>0)lateDays++;
+          lateMinutes+=metrics.late??0;
+          if(metrics.incomplete)incompleteDays++;
+          earlyMinutes+=metrics.early??0;
+          overtimeMinutes+=metrics.overtime??0;
         }
       }
+      allPunches.sort();
       const firstPunch = allPunches[0] || "";
       const lastPunch = allPunches[allPunches.length - 1] || "";
       return { employee_code: String(employee.employee_code), employee_name: String(employee.name), branch_name: String(employee.branch_name || ""), department: String(employee.department || ""), incomplete_days: incompleteDays, present_days: presentDays, absent_days: absentDays, leave_days: leaveDays, days_off: daysOff, unassigned_days: unassignedDays, late_days: lateDays, late_minutes: lateMinutes, early_leave_minutes: earlyMinutes, overtime_minutes: overtimeMinutes, punch_count: punchCount, first_punch: firstPunch, last_punch: lastPunch };
