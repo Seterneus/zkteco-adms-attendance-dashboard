@@ -25,7 +25,7 @@ export async function directAdms(request: Request) {
   try {
     const db=getDb();
     const token=request.headers.get("authorization")?.match(/^Bearer (.{30,200})$/i)?.[1];
-    const found=token ? await db.execute({sql:`SELECT d.id,d.company_id,coalesce(b.timezone,c.timezone) AS timezone FROM device_api_keys k JOIN devices d ON d.id=k.device_id AND d.company_id=k.company_id JOIN companies c ON c.id=d.company_id LEFT JOIN branches b ON b.id=d.branch_id AND b.company_id=d.company_id WHERE k.token_hash=? AND k.revoked_at IS NULL AND d.serial_number=? AND d.protocol='zkteco_adms' AND d.deleted_at IS NULL AND d.status!='disabled' AND c.status='active' AND c.deleted_at IS NULL`,args:[createHash("sha256").update(token).digest("hex"),serial]}) : null;
+    const found=token ? await db.execute({sql:`SELECT d.id,d.company_id,coalesce(b.timezone,c.timezone) AS timezone FROM device_api_keys k JOIN devices d ON d.id=k.device_id AND d.company_id=k.company_id JOIN companies c ON c.id=d.company_id LEFT JOIN branches b ON b.id=d.branch_id AND b.company_id=d.company_id WHERE k.token_hash=? AND k.revoked_at IS NULL AND d.serial_number=? AND d.protocol='zkteco_adms' AND d.deleted_at IS NULL AND d.status!='disabled' AND c.status='active' AND c.deleted_at IS NULL AND (c.trial_ends_at IS NULL OR julianday(c.trial_ends_at)>=julianday('now'))`,args:[createHash("sha256").update(token).digest("hex"),serial]}) : null;
     const device=found?.rows.length===1 ? found.rows[0] : null;
     if(!device || !token) {
       if(request.method!=="GET") return reply("ERR: UNVERIFIED DEVICE",403);
