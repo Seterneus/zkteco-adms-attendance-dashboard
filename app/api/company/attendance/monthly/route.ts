@@ -77,7 +77,7 @@ export async function GET(request: Request) {
       const days = events.get(id) || new Map<string, string[]>();
       const employeeAssignments = assignments.get(id) || [];
       const employeeLeaves = leaves.get(id) || [];
-      let incompleteDays = 0, presentDays = 0, absentDays = 0, leaveDays = 0, daysOff = 0, unassignedDays = 0, lateDays = 0, lateMinutes = 0, earlyMinutes = 0, overtimeMinutes = 0, punchCount = 0;
+      let grossPresenceMinutes = 0, completePresenceDays = 0, incompleteDays = 0, presentDays = 0, absentDays = 0, leaveDays = 0, daysOff = 0, unassignedDays = 0, lateDays = 0, lateMinutes = 0, earlyMinutes = 0, overtimeMinutes = 0, punchCount = 0;
       const allPunches:string[] = [];
       function shiftAt(d:string):ShiftHours {
         const a=employeeAssignments.find(x=>String(x.starts_on)<=d && (!x.ends_on||String(x.ends_on)>=d));
@@ -107,6 +107,7 @@ export async function GET(request: Request) {
           if((metrics.late??0)>0)lateDays++;
           lateMinutes+=metrics.late??0;
           if(metrics.incomplete)incompleteDays++;
+          if(metrics.grossMinutes!==null){grossPresenceMinutes+=metrics.grossMinutes;completePresenceDays++;}
           earlyMinutes+=metrics.early??0;
           overtimeMinutes+=metrics.overtime??0;
         }
@@ -114,10 +115,10 @@ export async function GET(request: Request) {
       allPunches.sort();
       const firstPunch = allPunches[0] || "";
       const lastPunch = allPunches[allPunches.length - 1] || "";
-      return { employee_code: String(employee.employee_code), employee_name: String(employee.name), branch_name: String(employee.branch_name || ""), department: String(employee.department || ""), incomplete_days: incompleteDays, present_days: presentDays, absent_days: absentDays, leave_days: leaveDays, days_off: daysOff, unassigned_days: unassignedDays, late_days: lateDays, late_minutes: lateMinutes, early_leave_minutes: earlyMinutes, overtime_minutes: overtimeMinutes, punch_count: punchCount, first_punch: firstPunch, last_punch: lastPunch };
+      return { employee_code: String(employee.employee_code), employee_name: String(employee.name), branch_name: String(employee.branch_name || ""), department: String(employee.department || ""), gross_presence_minutes: completePresenceDays?grossPresenceMinutes:null, incomplete_days: incompleteDays, present_days: presentDays, absent_days: absentDays, leave_days: leaveDays, days_off: daysOff, unassigned_days: unassignedDays, late_days: lateDays, late_minutes: lateMinutes, early_leave_minutes: earlyMinutes, overtime_minutes: overtimeMinutes, punch_count: punchCount, first_punch: firstPunch, last_punch: lastPunch };
     });
     if (query.get("format") === "excel") {
-      const rows: Array<Array<string | number>> = [["اسم الشركة", companyName], ["الشهر", month], ["الرقم الوظيفي", "اسم الموظف", "الفرع", "القسم", "أيام الحضور", "بصمة ناقصة", "أيام الغياب", "الإجازة", "أيام الراحة", "بدون وردية", "أيام التأخير", "دقائق التأخير", "انصراف مبكر", "إضافي", "عدد البصمات", "أول بصمة بالشهر", "آخر بصمة بالشهر"], ...summary.map(row => [row.employee_code, row.employee_name, row.branch_name, row.department, row.present_days, row.incomplete_days, row.absent_days, row.leave_days, row.days_off, row.unassigned_days, row.late_days, row.late_minutes, row.early_leave_minutes, row.overtime_minutes, row.punch_count, row.first_punch, row.last_punch])];
+      const rows: Array<Array<string | number>> = [["اسم الشركة", companyName], ["الشهر", month], ["الرقم الوظيفي", "اسم الموظف", "الفرع", "القسم", "أيام الحضور", "بصمة ناقصة", "أيام الغياب", "الإجازة", "أيام الراحة", "بدون وردية", "أيام التأخير", "دقائق التأخير", "انصراف مبكر", "إضافي", "عدد البصمات", "أول بصمة بالشهر", "آخر بصمة بالشهر", "إجمالي مدة التواجد (دقائق)"], ...summary.map(row => [row.employee_code, row.employee_name, row.branch_name, row.department, row.present_days, row.incomplete_days, row.absent_days, row.leave_days, row.days_off, row.unassigned_days, row.late_days, row.late_minutes, row.early_leave_minutes, row.overtime_minutes, row.punch_count, row.first_punch, row.last_punch, row.gross_presence_minutes ?? "—"])];
       const branchName = branchId ? String(summary[0]?.branch_name || "الفرع المحدد") : "جميع الفروع";
       const workbook = monthlyXlsx(companyName,month,branchName,rows[2].map(String),rows.slice(3));
       return new Response(new Uint8Array(workbook), {status:200,headers:{"content-type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","content-disposition":`attachment; filename="attendance-${month}.xlsx"`,"cache-control":"no-store"}});
