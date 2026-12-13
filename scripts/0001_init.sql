@@ -191,3 +191,12 @@ CREATE TABLE IF NOT EXISTS device_auto_sync (
  PRIMARY KEY(company_id,device_id),
  FOREIGN KEY(device_id,company_id) REFERENCES devices(id,company_id)
 );
+
+CREATE TABLE IF NOT EXISTS device_sync_delivery (
+ command_id INTEGER PRIMARY KEY AUTOINCREMENT,
+ job_id TEXT NOT NULL UNIQUE REFERENCES device_user_sync_jobs(id),
+ attempts INTEGER NOT NULL DEFAULT 0,
+ last_attempt_at TEXT,
+ acknowledged_at TEXT,
+ return_code INTEGER
+);
