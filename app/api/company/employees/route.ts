@@ -15,8 +15,10 @@ export async function GET() {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     const result = await getDb().execute({
       sql: `SELECT e.id, e.employee_code, e.name, e.email, e.phone, e.department, e.status, e.hired_at,
+            coalesce(p.verify_mode,'device_default') AS verify_mode, coalesce(p.device_privilege,'employee') AS device_privilege,
             b.id AS branch_id, b.name AS branch_name, sh.id AS shift_id, sh.name AS shift_name
             FROM employees e LEFT JOIN branches b ON b.id=e.branch_id AND b.company_id=e.company_id
+            LEFT JOIN employee_device_policy p ON p.employee_id=e.id AND p.company_id=e.company_id
             LEFT JOIN employee_shift_assignments esa ON esa.employee_id=e.id AND esa.company_id=e.company_id AND esa.starts_on<=? AND (esa.ends_on IS NULL OR esa.ends_on>=?)
             LEFT JOIN shifts sh ON sh.id=esa.shift_id AND sh.company_id=esa.company_id AND sh.status='active'
             JOIN companies c ON c.id=e.company_id
