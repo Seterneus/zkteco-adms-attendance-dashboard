@@ -26,3 +26,43 @@
 :root{--zigtech-lime:#BAFF24;--zigtech-graphite:#191c23;--navy:#191c23;--bg:#f3f5f1;--ink:#191c23;--muted:#555d56;--line:#dce1d8;--blue:#285b12;--green:#285b12}
 .login-screen{background:radial-gradient(ellipse at 90% 10%,#e4f5bd,transparent 42%),#f3f5f1}.login-card,.panel,.stat-card{border-radius:18px}.button.primary{background:#BAFF24;color:#191c23}.button.primary:hover{background:#a8e81c}.side-link.selected{background:#BAFF24;color:#191c23}.ops-tabs button.selected,.ops-nav a.active,.ops-nav a:hover{background:#e8f5cb;border-color:#c4dd91;color:#253b12}.branch-panel code,.slug-chip code{background:#edf5df;color:#285b12}.form input:focus,.form select:focus{border-color:#78a82b;box-shadow:0 0 0 3px #baff2440}.table-scroll th{background:#edf1e9;color:#394339}.table-scroll td{font-size:12px}.table-scroll tbody tr:nth-child(even){background:#fafbf8}.status-pill.offline{background:#eceeea;color:#4d5650}.orange{background:#fff2cf;color:#795000}.button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #597a1e;outline-offset:3px}.ops-report-actions select{max-width:100%;border:1px solid var(--line);padding:8px;border-radius:8px;background:white}.workspace-top,.topbar{min-width:0}.app-footer{color:#555d56;flex-wrap:wrap;gap:10px}.token-panel{background:#f2f7e8;border-color:#d3e4b5}.token-panel>b{color:#285b12}.zigtech-mark{border-radius:12px}.stat-card strong{color:#191c23}.side-link{color:#d1d5d2}.side-brand small{color:#b6c1b4}
 @media(max-width:680px){.content,.workspace-content{padding-inline:12px}.workspace-identity{max-width:100%;flex-wrap:wrap}.panel-heading{gap:10px}.table-scroll{max-width:100%;overscroll-behavior-inline:contain}.button{min-height:36px}.ops-nav,.ops-tabs{scrollbar-width:thin}.ops-report-actions label{max-width:100%}.login-card{padding:24px 20px}}
+
+.zt-admin{background:#f5f6f3;color:#252a27;font-size:14px;line-height:1.7}
+.zt-admin .sidebar{width:230px;position:sticky;top:0;height:100dvh;background:#242b25;padding:26px 16px}
+.zt-admin .side-brand small{display:block;letter-spacing:.09em;color:#bac8b3;font-size:10px;font-weight:400}
+.zt-admin .side-brand b{font-weight:550;font-size:23px}
+.zt-admin nav{display:grid;gap:6px}
+.zt-admin .side-link{text-decoration:none;font-size:14px;font-weight:450;min-height:46px;border-radius:10px;gap:12px}
+.zt-admin .side-link.selected{background:#baff24;color:#242b25;font-weight:550}
+.zt-admin .content{max-width:none;padding:28px clamp(16px,2.5vw,42px)}
+.zt-admin .topbar{min-height:76px;height:auto;padding:16px clamp(16px,2.5vw,42px)}
+.zt-admin h1,.zt-admin h2{font-weight:550;letter-spacing:0}
+.zt-admin .topbar h1{font-size:24px}
+.zt-admin .button{font-weight:500;min-height:40px;font-size:13px;border-radius:10px}
+.zt-admin .admin-intro{display:flex;justify-content:space-between;align-items:center;background:#242b25;color:#f6f8f2;border-radius:18px;padding:28px;margin-bottom:20px;gap:16px}
+.zt-admin .admin-intro h2{font-size:clamp(23px,3vw,34px);margin:8px 0}
+.zt-admin .admin-intro p{color:#c6d1c0;margin:0;font-size:14px}
+.zt-admin .hero-kicker{color:#baff24;font-size:12px}
+.zt-admin .admin-intro-icon{display:grid;place-items:center;background:#3a4735;border:1px solid #52694a;border-radius:18px;width:76px;height:76px;color:#baff24;flex-shrink:0}
+.zt-admin .admin-intro-icon svg{width:40px;height:40px}
+.zt-admin .stat-card{padding:20px;border-radius:16px;box-shadow:none}
+.zt-admin .stat-icon{background:#eaf2df;color:#526c36;width:40px;height:40px;margin-bottom:10px}
+.zt-admin .stat-card>span{font-size:13px;color:#646e63}
+.zt-admin .stat-card strong{font-weight:550;font-size:32px}
+.zt-admin .panel{border-radius:16px;margin-bottom:18px;box-shadow:none}
+.zt-admin .panel-heading h2{font-size:18px}
+.zt-admin .panel-heading p{font-size:13px}
+.zt-admin .admin-insights{padding:20px}
+.zt-admin .admin-insights h2{font-size:18px;margin:0 0 12px}
+.zt-admin .admin-insights p{font-size:12px;color:#656e65}
+.zt-admin .admin-alerts{display:flex;gap:10px;flex-wrap:wrap}
+.zt-admin .admin-alerts a{border:1px solid #dce7cf;border-radius:10px;padding:10px 14px;background:#eef4e8;color:#405b30;text-decoration:none;font-size:13px}
+.zt-admin .admin-filters{display:flex;gap:12px;padding:0 20px 18px;flex-wrap:wrap}
+.zt-admin :is(.admin-search,.admin-filters input,.admin-filters select){border:1px solid #dce1d8;border-radius:10px;background:#fff;padding:10px 13px;font-size:13px;min-width:0}
+.zt-admin .admin-warn{background:#fff0d7;color:#80591e}
+.zt-admin th,.zt-admin td{font-size:13px;padding:14px}
+.zt-admin .company-cell b,.zt-admin .form label{font-size:13px;font-weight:500}
+.zt-admin .modal{width:min(100%,720px)}
+.zt-admin .table-tools{flex-wrap:wrap}
+@media(max-width:1050px){.zt-admin .sidebar{width:205px}.zt-admin .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.zt-admin .sidebar{position:static;width:100%;height:auto;display:block;padding:14px}.zt-admin .side-brand{padding:0 0 12px}.zt-admin nav{display:flex;overflow:auto}.zt-admin .side-link{font-size:12px;white-space:nowrap;padding:8px}.zt-admin .side-bottom{display:block;margin-top:8px}.zt-admin .admin-profile{display:none}.zt-admin .topbar{flex-wrap:wrap}.zt-admin .content{padding:14px}.zt-admin .admin-intro{padding:18px}.zt-admin .admin-intro-icon{width:48px;height:48px}.zt-admin .admin-intro-icon svg{width:28px;height:28px}.zt-admin .stat-card{padding:14px}.zt-admin .stat-card strong{font-size:26px}.zt-admin .admin-search{width:100%}}
