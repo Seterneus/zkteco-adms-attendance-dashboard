@@ -14,6 +14,7 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: npx tsx tests/shift-window.test.ts
+      - run: npx tsx tests/adms-user-sync.test.ts
       - run: npx tsc --noEmit
       - run: npx tsx tests/monthly-xlsx.test.ts
       - run: |
