@@ -13,6 +13,7 @@ export const useWorkspaceLanguage = () => useContext(Locale);
 const navigation = [
   { path: "/workspace", label: "نظرة عامة", icon: "overview" },
   { path: "/workspace/employees", label: "الموظفون", icon: "users" },
+  { path: "/workspace/departments", label: "الأقسام", icon: "branch" },
   { path: "/workspace/branches", label: "الفروع", icon: "branch" },
   { path: "/workspace/devices", label: "الأجهزة", icon: "device" },
   { path: "/workspace/transactions", label: "سجل الحركات", icon: "list" },
@@ -88,9 +89,9 @@ export function WorkspaceFrame({ children }: { children: React.ReactNode }) {
   return <Locale.Provider value={{ language, t }}>
     <div className={identity ? "zt-workspace zt-workspace-authenticated" : "zt-workspace"} lang={language} dir={language === "ar" ? "rtl" : "ltr"} data-theme={dark ? "dark" : "light"}>
       {identity && <aside className="zt-sidebar" id="company-navigation" data-open={menuOpen}>
-        <Link href={branchMode ? "/workspace/branch" : "/workspace"} className="zt-brand" onClick={() => setMenuOpen(false)}><BrandMark size={34} /><strong>ZIGTech</strong></Link>
+        <Link href={branchMode ? "/workspace/branch" : "/workspace"} className="zt-brand" onClick={() => setMenuOpen(false)}><BrandMark size={34} /><span className="zt-brand-copy"><strong>ZIGTech</strong><small>TIME, SIMPLIFIED.</small></span></Link>
         <nav aria-label={t("أقسام الشركة")}>
-          {items.map(item => <Link key={item.path} href={item.path} aria-current={item === current ? "page" : undefined} onClick={() => setMenuOpen(false)}><Icon name={item.icon} /><span>{t(item.label)}</span></Link>)}
+          {branchMode?items.map(item=><Link key={item.path} href={item.path} aria-current={item === current ? "page" : undefined} onClick={() => setMenuOpen(false)}><Icon name={item.icon} /><span>{item.path==="/workspace/departments"?(language==="ar"?"الأقسام":"Departments"):t(item.label)}</span></Link>):[{ar:"الرئيسية",en:"Overview",paths:["/workspace"]},{ar:"الموارد البشرية",en:"Personnel",paths:["/workspace/employees","/workspace/departments","/workspace/branches"]},{ar:"الحضور والدوام",en:"Attendance",paths:["/workspace/shifts","/workspace/leaves","/workspace/transactions","/workspace/attendance"]},{ar:"الأجهزة والإدارة",en:"Devices & administration",paths:["/workspace/devices","/workspace/team"]}].map(group=><div className="zt-nav-group" key={group.en}><span className="zt-nav-label">{language==="ar"?group.ar:group.en}</span>{items.filter(item=>group.paths.includes(item.path)).sort((a,b)=>group.paths.indexOf(a.path)-group.paths.indexOf(b.path)).map(item=><Link key={item.path} href={item.path} aria-current={item === current ? "page" : undefined} onClick={() => setMenuOpen(false)}><Icon name={item.icon} /><span>{item.path==="/workspace/departments"?(language==="ar"?"الأقسام":"Departments"):t(item.label)}</span></Link>)}</div>)}
         </nav>
         <button type="button" className="zt-signout" onClick={() => void signOut()}>{t("تسجيل الخروج")}</button>
       </aside>}
