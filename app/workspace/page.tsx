@@ -5,7 +5,7 @@ import { BrandMark } from "@/components/brand-mark";
 import Link from "next/link";
 import { WorkspaceLoading } from "./workspace-loading";
 import AttendanceOverview from "./attendance-overview";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useWorkspaceLanguage } from "./workspace-frame";
 import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from "react";
 
@@ -16,7 +16,9 @@ type Employee = { id: string; employee_code: string; name: string; email: string
 export default function WorkspacePage() {
   const { t, language } = useWorkspaceLanguage();
   const [canBrand,setCanBrand]=useState(false);
-  const requestedView = useSearchParams().get("view");
+  const pathname = usePathname();
+  const queryView = useSearchParams().get("view");
+  const requestedView = pathname === "/workspace/employees" ? "employees" : pathname === "/workspace/branches" ? "branches" : queryView;
   const view = requestedView === "branches" || requestedView === "employees" ? requestedView : null;
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [loading, setLoading] = useState(true);
@@ -160,7 +162,7 @@ export default function WorkspacePage() {
       {error && <p className="workspace-error" role="alert">{t(error)}</p>}{notice && <p className="ops-notice" role="status">{t(notice)}</p>}
       {view === "branches" && <section className="panel branch-panel"><div className="panel-heading"><div><h2>{t("فروع الشركة")}</h2><p>{t("أضف الفروع وحدّث بياناتها. انقل الموظفين والأجهزة قبل أرشفة الفرع.")}</p></div><button className="button primary" onClick={() => setBranchEditor(null)}>{t("+ إضافة فرع")}</button></div>
         <div className="table-scroll"><table><thead><tr><th>{t("اسم الفرع")}</th><th>{t("الرمز")}</th><th>{t("المدينة")}</th><th>{t("الموظفون")}</th><th>{t("الأجهزة")}</th><th>{t("الإجراءات")}</th></tr></thead><tbody>
-          {branches.map(branch => <tr key={branch.id}><td><b>{branch.name}</b></td><td><code>{branch.code}</code></td><td>{branch.city || "—"}</td><td>{branch.employees_count}</td><td>{branch.devices_count}</td><td><div className="zt-row-actions">{branch.status === "active" && <Link className="button secondary" href={"/workspace/operations?view=devices&add=device&branch=" + encodeURIComponent(branch.id)}>{t("إضافة جهاز")}</Link>}<button className="button secondary" onClick={() => setBranchEditor(branch)}>{t("تعديل")}</button> <button className="button danger" disabled={busy} onClick={() => void archive(`/api/company/branches/${branch.id}`, t("الفرع") + " " + branch.name, "branch")}>{t("أرشفة")}</button></div></td></tr>)}
+          {branches.map(branch => <tr key={branch.id}><td><b>{branch.name}</b></td><td><code>{branch.code}</code></td><td>{branch.city || "—"}</td><td>{branch.employees_count}</td><td>{branch.devices_count}</td><td><div className="zt-row-actions">{branch.status === "active" && <Link className="button secondary" href={"/workspace/devices?add=device&branch=" + encodeURIComponent(branch.id)}>{t("إضافة جهاز")}</Link>}<button className="button secondary" onClick={() => setBranchEditor(branch)}>{t("تعديل")}</button> <button className="button danger" disabled={busy} onClick={() => void archive(`/api/company/branches/${branch.id}`, t("الفرع") + " " + branch.name, "branch")}>{t("أرشفة")}</button></div></td></tr>)}
           {!branches.length && <tr><td colSpan={6} className="empty-state">{t("لم تتم إضافة فروع بعد.")}</td></tr>}
         </tbody></table></div>
       </section>}
