@@ -32,6 +32,11 @@ export async function GET(request: Request) {
   try {
     const db = getDb();
     const company = await db.execute({ sql: "SELECT name, timezone FROM companies WHERE id=? AND status='active'", args: [session.companyId] });
+    const branchId = query.get("branchId");
+    if (branchId) {
+      const branch = await db.execute({sql:"SELECT id FROM branches WHERE id=? AND company_id=? AND deleted_at IS NULL",args:[branchId,session.companyId]});
+      if (!branch.rows.length) return NextResponse.json({error:"الفرع غير موجود"}, {status:404});
+    }
     const companyName = String(company.rows[0]?.name || "الشركة");
     const timezone = String(company.rows[0]?.timezone || "Asia/Riyadh");
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -43,7 +48,7 @@ export async function GET(request: Request) {
     const to = localMidnightUtc(nextStart, timezone);
     const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
     const [employeeResult, eventResult, assignmentResult, leaveResult] = await Promise.all([
-      db.execute({ sql: `SELECT e.id, e.employee_code, e.name, e.department, e.hired_at, b.name AS branch_name FROM employees e LEFT JOIN branches b ON b.id=e.branch_id AND b.company_id=e.company_id WHERE e.company_id=? AND e.deleted_at IS NULL AND e.status='active' ORDER BY b.name COLLATE NOCASE, e.name COLLATE NOCASE`, args: [session.companyId] }),
+      db.execute({ sql: `SELECT e.id, e.employee_code, e.name, e.department, e.hired_at, e.branch_id, b.name AS branch_name FROM employees e LEFT JOIN branches b ON b.id=e.branch_id AND b.company_id=e.company_id WHERE e.company_id=? AND e.deleted_at IS NULL AND e.status='active' ORDER BY b.name COLLATE NOCASE, e.name COLLATE NOCASE`, args: [session.companyId] }),
       db.execute({ sql: `SELECT a.employee_id, a.occurred_at FROM attendance_events a JOIN employees e ON e.id=a.employee_id AND e.company_id=a.company_id WHERE a.company_id=? AND a.occurred_at>=? AND a.occurred_at<? AND e.deleted_at IS NULL AND e.status='active' ORDER BY a.occurred_at`, args: [session.companyId, from.toISOString(), to.toISOString()] }),
       db.execute({ sql: `SELECT a.employee_id, a.starts_on, a.ends_on, s.name, s.start_time, s.end_time, s.grace_minutes, s.workdays FROM employee_shift_assignments a JOIN shifts s ON s.id=a.shift_id AND s.company_id=a.company_id WHERE a.company_id=? AND a.starts_on<? AND (a.ends_on IS NULL OR a.ends_on>=?) AND s.status='active' ORDER BY a.starts_on DESC`, args: [session.companyId, nextStart, monthStart] }),
       db.execute({ sql: `SELECT employee_id, leave_type, starts_on, ends_on FROM leave_requests WHERE company_id=? AND status='approved' AND starts_on<? AND ends_on>=?`, args: [session.companyId, nextStart, monthStart] }),
@@ -66,12 +71,12 @@ export async function GET(request: Request) {
       const key = String(row.employee_id); const list = leaves.get(key) || [];
       list.push(row); leaves.set(key, list);
     }
-    const summary = employeeResult.rows.map(employee => {
+    const summary = employeeResult.rows.filter(employee => !branchId || String(employee.branch_id) === branchId).map(employee => {
       const id = String(employee.id);
       const days = events.get(id) || new Map<string, string[]>();
       const employeeAssignments = assignments.get(id) || [];
       const employeeLeaves = leaves.get(id) || [];
-      let presentDays = 0, absentDays = 0, leaveDays = 0, daysOff = 0, unassignedDays = 0, lateDays = 0, lateMinutes = 0, earlyMinutes = 0, overtimeMinutes = 0, punchCount = 0;
+      let incompleteDays = 0, presentDays = 0, absentDays = 0, leaveDays = 0, daysOff = 0, unassignedDays = 0, lateDays = 0, lateMinutes = 0, earlyMinutes = 0, overtimeMinutes = 0, punchCount = 0;
       const allPunches = [...days.values()].flat().sort();
       for (let day = 1; day <= daysInMonth; day++) {
         const date = `${month}-${String(day).padStart(2, "0")}`;
@@ -101,16 +106,19 @@ export async function GET(request: Request) {
           const late = Math.max(0, first - start - Number(assignment.grace_minutes || 0));
           if (late > 0) lateDays++;
           lateMinutes += late;
-          earlyMinutes += Math.max(0, end - last);
-          overtimeMinutes += Math.max(0, last - end);
+          if (new Set(punches).size < 2) incompleteDays++;
+          else {
+            earlyMinutes += Math.max(0, end - last);
+            overtimeMinutes += Math.max(0, last - end);
+          }
         }
       }
       const firstPunch = allPunches[0] || "";
       const lastPunch = allPunches[allPunches.length - 1] || "";
-      return { employee_code: String(employee.employee_code), employee_name: String(employee.name), branch_name: String(employee.branch_name || ""), department: String(employee.department || ""), present_days: presentDays, absent_days: absentDays, leave_days: leaveDays, days_off: daysOff, unassigned_days: unassignedDays, late_days: lateDays, late_minutes: lateMinutes, early_leave_minutes: earlyMinutes, overtime_minutes: overtimeMinutes, punch_count: punchCount, first_punch: firstPunch, last_punch: lastPunch };
+      return { employee_code: String(employee.employee_code), employee_name: String(employee.name), branch_name: String(employee.branch_name || ""), department: String(employee.department || ""), incomplete_days: incompleteDays, present_days: presentDays, absent_days: absentDays, leave_days: leaveDays, days_off: daysOff, unassigned_days: unassignedDays, late_days: lateDays, late_minutes: lateMinutes, early_leave_minutes: earlyMinutes, overtime_minutes: overtimeMinutes, punch_count: punchCount, first_punch: firstPunch, last_punch: lastPunch };
     });
     if (query.get("format") === "excel") {
-      const rows: Array<Array<string | number>> = [["اسم الشركة", companyName], ["الشهر", month], ["الرقم الوظيفي", "اسم الموظف", "الفرع", "القسم", "أيام الحضور", "أيام الغياب", "الإجازة", "أيام الراحة", "بدون وردية", "أيام التأخير", "دقائق التأخير", "انصراف مبكر", "إضافي", "عدد البصمات", "أول بصمة بالشهر", "آخر بصمة بالشهر"], ...summary.map(row => [row.employee_code, row.employee_name, row.branch_name, row.department, row.present_days, row.absent_days, row.leave_days, row.days_off, row.unassigned_days, row.late_days, row.late_minutes, row.early_leave_minutes, row.overtime_minutes, row.punch_count, row.first_punch, row.last_punch])];
+      const rows: Array<Array<string | number>> = [["اسم الشركة", companyName], ["الشهر", month], ["الرقم الوظيفي", "اسم الموظف", "الفرع", "القسم", "أيام الحضور", "بصمة ناقصة", "أيام الغياب", "الإجازة", "أيام الراحة", "بدون وردية", "أيام التأخير", "دقائق التأخير", "انصراف مبكر", "إضافي", "عدد البصمات", "أول بصمة بالشهر", "آخر بصمة بالشهر"], ...summary.map(row => [row.employee_code, row.employee_name, row.branch_name, row.department, row.present_days, row.incomplete_days, row.absent_days, row.leave_days, row.days_off, row.unassigned_days, row.late_days, row.late_minutes, row.early_leave_minutes, row.overtime_minutes, row.punch_count, row.first_punch, row.last_punch])];
       const xmlRows = rows.map(row => `<Row>${row.map(value => `<Cell><Data ss:Type="${typeof value === "number" ? "Number" : "String"}">${escapeXml(value)}</Data></Cell>`).join("")}</Row>`).join("");
       const xml = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="الحضور الشهري"><Table>${xmlRows}</Table></Worksheet></Workbook>`;
       return new Response(`\uFEFF${xml}`, { status: 200, headers: { "content-type": "application/vnd.ms-excel; charset=utf-8", "content-disposition": `attachment; filename="attendance-${month}.xls"`, "cache-control": "no-store" } });
