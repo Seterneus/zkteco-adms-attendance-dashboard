@@ -1,5 +1,6 @@
 "use client";
 
+import { CompanyBranding } from "@/components/company-branding";
 import { BrandMark } from "@/components/brand-mark";
 import Link from "next/link";
 import { WorkspaceLoading } from "./workspace-loading";
@@ -13,7 +14,8 @@ type Branch = { id: string; name: string; code: string; city: string | null; add
 type Employee = { id: string; employee_code: string; name: string; email: string | null; phone: string | null; department: string | null; status: string; branch_id: string; branch_name: string; shift_id?: string | null; shift_name?: string | null };
 
 export default function WorkspacePage() {
-  const { t } = useWorkspaceLanguage();
+  const { t, language } = useWorkspaceLanguage();
+  const [canBrand,setCanBrand]=useState(false);
   const requestedView = useSearchParams().get("view");
   const view = requestedView === "branches" || requestedView === "employees" ? requestedView : null;
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
@@ -36,6 +38,7 @@ export default function WorkspacePage() {
       if (!response.ok) throw new Error(body.error || t("تعذر تحميل مساحة الشركة."));
       if (body.role === "branch_manager") { window.location.replace("/workspace/branch"); return; }
       setWorkspace(body.workspace as Workspace);
+      setCanBrand(body.role === 'company_admin');
       const [branchResponse, employeeResponse] = await Promise.all([
         fetch("/api/company/branches", { cache: "no-store" }),
         fetch("/api/company/employees", { cache: "no-store" }),
@@ -153,6 +156,7 @@ export default function WorkspacePage() {
   return <main className="workspace-shell">
     <section className="workspace-content">
       {!view && <AttendanceOverview branches={branches} />}
+      {!view && canBrand && <CompanyBranding language={language} />}
       {error && <p className="workspace-error" role="alert">{t(error)}</p>}{notice && <p className="ops-notice" role="status">{t(notice)}</p>}
       {view === "branches" && <section className="panel branch-panel"><div className="panel-heading"><div><h2>{t("فروع الشركة")}</h2><p>{t("أضف الفروع وحدّث بياناتها. انقل الموظفين والأجهزة قبل أرشفة الفرع.")}</p></div><button className="button primary" onClick={() => setBranchEditor(null)}>{t("+ إضافة فرع")}</button></div>
         <div className="table-scroll"><table><thead><tr><th>{t("اسم الفرع")}</th><th>{t("الرمز")}</th><th>{t("المدينة")}</th><th>{t("الموظفون")}</th><th>{t("الأجهزة")}</th><th>{t("الإجراءات")}</th></tr></thead><tbody>
