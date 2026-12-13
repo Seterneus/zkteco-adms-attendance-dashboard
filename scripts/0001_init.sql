@@ -200,3 +200,17 @@ CREATE TABLE IF NOT EXISTS device_sync_delivery (
  acknowledged_at TEXT,
  return_code INTEGER
 );
+
+CREATE TABLE IF NOT EXISTS departments (
+ id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES companies(id),
+ name TEXT NOT NULL COLLATE NOCASE, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ UNIQUE(company_id,name), UNIQUE(id,company_id)
+);
+CREATE TABLE IF NOT EXISTS employee_device_policy (
+ company_id TEXT NOT NULL, employee_id TEXT NOT NULL,
+ verify_mode TEXT NOT NULL DEFAULT 'device_default' CHECK(verify_mode IN ('device_default','fingerprint','face','password','card','fingerprint_and_password','face_and_password')),
+ device_privilege TEXT NOT NULL DEFAULT 'employee' CHECK(device_privilege IN ('employee','registrar','administrator','super_admin')),
+ updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ PRIMARY KEY(company_id,employee_id),
+ FOREIGN KEY(employee_id,company_id) REFERENCES employees(id,company_id)
+);
