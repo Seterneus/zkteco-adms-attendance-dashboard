@@ -45,10 +45,11 @@ export async function POST(request: Request) {
     if (!branch.rows.length) return NextResponse.json({ error: "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 400 });
     const id = randomUUID();
     const ingestToken = `zt_${randomBytes(32).toString("base64url")}`;
-    await db.batch([
-      { sql: `INSERT INTO devices (id, company_id, branch_id, serial_number, name, model, protocol) VALUES (?, ?, ?, ?, ?, ?, ?)`, args: [id, session.companyId, branchId, serialNumber, name || null, model || null, protocol] },
-      { sql: `INSERT INTO device_api_keys (id, company_id, device_id, token_hash) VALUES (?, ?, ?, ?)`, args: [randomUUID(), session.companyId, id, createHash("sha256").update(ingestToken).digest("hex")] },
+    const writes = await db.batch([
+      { sql: `INSERT INTO devices (id, company_id, branch_id, serial_number, name, model, protocol) SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM company_adms_settings s WHERE s.company_id=? AND s.device_limit IS NOT NULL AND s.device_limit <= (SELECT COUNT(*) FROM devices d WHERE d.company_id=s.company_id AND d.deleted_at IS NULL))`, args: [id, session.companyId, branchId, serialNumber, name || null, model || null, protocol, session.companyId] },
+      { sql: `INSERT INTO device_api_keys (id, company_id, device_id, token_hash) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM devices WHERE id=? AND company_id=?)`, args: [randomUUID(), session.companyId, id, createHash("sha256").update(ingestToken).digest("hex"), id, session.companyId] },
     ], "write");
+    if (!writes[0].rowsAffected) return NextResponse.json({ error: "تم الوصول إلى الحد الأقصى لأجهزة الشركة." }, { status: 409 });
     return NextResponse.json({ device: { id, serial_number: serialNumber, name: name || null, model: model || null, protocol, status: "offline", branch_id: branchId, branch_name: branch.rows[0].name, branch_code: branch.rows[0].code }, ingestToken }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة.";
