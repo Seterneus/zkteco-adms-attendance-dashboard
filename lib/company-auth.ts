@@ -54,7 +54,7 @@ export async function getCompanySession(scope: "company" | "branch" = "company")
   try {
     const result = await getDb().execute({
       sql: `SELECT 1 FROM users u JOIN companies c ON c.id=u.company_id
-            WHERE u.id=? AND u.company_id=? AND u.role=? AND u.status='active' AND u.deleted_at IS NULL AND c.status='active' AND c.deleted_at IS NULL LIMIT 1`,
+            WHERE u.id=? AND u.company_id=? AND u.role=? AND u.status='active' AND u.deleted_at IS NULL AND c.status='active' AND c.deleted_at IS NULL AND (c.trial_ends_at IS NULL OR julianday(c.trial_ends_at)>=julianday('now')) LIMIT 1`,
       args: [session.userId, session.companyId, session.role],
     });
     return result.rows.length ? session : null;
