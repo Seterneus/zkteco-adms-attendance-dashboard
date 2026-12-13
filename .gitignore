@@ -1,22 +1,14 @@
-# SQLite Databases & Exports
-*.db
-*.sqlite3
-attendance.db
-rudmash_users.db
-*.csv
-*.log
-
-# Environment Files
+node_modules/
+.next/
+out/
 .env
+.env.local
+.env.*.local
+*.tsbuildinfo
+npm-debug.log*
 
-# Python Byte-compiled / Cache
+*.db
+*.db-shm
+*.db-wal
+.vercel/
 __pycache__/
-*.py[cod]
-*$py.class
-venv/
-.venv/
-
-# Editor & IDE Configs
-.vs/
-.vscode/
-.idea/

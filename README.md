@@ -1,123 +1,43 @@
-# ⏱️ ZKTeco ADMS Attendance Receiver & Dashboard
+# ZIGTech Time Attendance
 
-A lightweight Python (Flask) ADMS push receiver and web dashboard for **ZKTeco Face ID terminals** (e.g., EFace10, SpeedFace, uFace, SilkBio). 
+Multi-company attendance management with Arabic right-to-left screens, English API support, tenant-scoped data, and a Vercel + Turso deployment option.
 
-It automatically captures real-time biometric attendance logs pushed by ZKTeco hardware via the ADMS HTTP protocol, records them into an SQLite database, calculates daily presence/absence statistics, and provides 1-click Excel (CSV) exports for daily and full-month reports.
+## Current capabilities
 
----
+- Platform administrator can create companies, manage company and main-branch details, change a company administrator password, and issue activation links.
+- Company administrators activate accounts through a one-time link, set a password, and manage branches, employee records, shifts, device records, leave, and attendance.
+- Import up to 500 employees in one batch. The company workspace provides a CSV template and accepts Arabic or English column names.
+- Assign shifts by effective date; calculate daily attendance, lateness, early departure, overtime, leave, rest days, and missing shift assignment in the company timezone.
+- Export daily CSV and Excel, print or save a branded daily PDF, and download a monthly Excel report.
+- Device event ingestion accepts up to 250 normalized events per request, authenticates per-device keys, deduplicates punches, and rejects unknown employees.
+- Data is tenant-scoped in database queries and uses foreign keys to keep company, branch, device, employee, shift, and event records aligned.
 
-## ✨ Key Features
+## Run locally
 
-- **📡 Native ZKTeco ADMS Receiver**: Listens for device push logs at `/iclock/cdata` (Push Communication Protocol).
-- **📊 Real-Time Web Dashboard**: Clean Tailwind CSS interface displaying total staff, present count, absent count, and clock-in/out timestamps with 10-second auto-refresh.
-- **📥 1-Click Excel / CSV Exports**: Export daily attendance sheets or full-month matrix reports formatted for Microsoft Excel (`delimiter=';'`, UTF-8 BOM).
-- **💾 Embedded SQLite Persistence**: Automated table creation and attendance timestamp tracking.
-- **🐧 24/7 Production Deployment Ready**: Complete Systemd service configuration for Debian/Ubuntu headless Linux servers.
+1. Install Node.js 20 or newer.
+2. Copy `.env.example` to `.env.local` and set the Turso URL/token, platform admin credentials, and a random `SESSION_SECRET` of at least 32 characters.
+3. Run:
 
----
+   ```sh
+   npm install
+   npm run db:migrate
+   npm run dev
+   ```
 
-## 🛠️ System Requirements
+4. Open `http://localhost:3000` and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
-- Python 3.10+
-- Flask 3.0+
-- SQLite3
-- ZKTeco ADMS-enabled biometric terminal (connected over LAN/WAN)
+The migration is safe to rerun and does not create sample companies or employees. For local SQLite testing, use a `TURSO_DATABASE_URL` such as `file:./local.db` and any non-empty local `TURSO_AUTH_TOKEN`.
 
----
+## Company activation email
 
-## 🚀 Quick Start Guide
+Set `RESEND_API_KEY` and a verified `EMAIL_FROM` sender to email activation links through Resend. Without these values, the admin dashboard shows the one-time link to copy and send manually. Activation links expire after seven days and can be used once. Never put provider keys in client code or commit `.env.local`.
 
-### 1. Installation & Local Setup
+## Device connectivity
 
-```bash
-# Clone the repository
-git clone https://github.com/Seterneus/zkteco-adms-attendance-dashboard.git
-cd zkteco-adms-attendance-dashboard
+Registering a terminal does not connect it automatically. A trusted gateway must read the device using a supported vendor protocol and send normalized events to `POST /api/device/events` with `Authorization: Bearer <device-key>`. The JSON endpoint is not a native ZKTeco ADMS or Hikvision ISUP listener.
 
-# Create virtual environment
-python -m venv venv
-# Activate virtual environment:
-# On Linux/macOS:
-source venv/bin/activate
-# On Windows:
-venv\Scripts\activate
+Vercel hosts the web application and request APIs; it does not keep the persistent TCP listener needed by native ADMS/ISUP protocols. For branch LAN polling, a separately installed connector is required. ZKTeco and Hikvision connectors on other project branches are experimental and need model-specific validation on real terminals before use. Keep each device key only on its trusted gateway and revoke it if exposed.
 
-# Install dependencies
-pip install -r requirements.txt
-```
+## Deploy to Vercel
 
-### 2. Environment Configuration
-
-Copy the sample configuration file:
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env` as needed:
-```env
-HOST=0.0.0.0
-PORT=8000
-DATABASE_PATH=attendance.db
-```
-
-### 3. Run the Receiver & Dashboard
-
-```bash
-python app.py
-```
-
-Access the dashboard at `http://localhost:8000` (or `http://YOUR_SERVER_IP:8000`).
-
----
-
-## ⚙️ Configuring Your ZKTeco Terminal (ADMS Setup)
-
-On your ZKTeco Terminal (e.g. EFace10):
-1. Navigate to **Menu** $\rightarrow$ **Comm. Settings** $\rightarrow$ **Cloud Server Settings** (or **ADMS** / **Server Settings**).
-2. Enable **Enable Domain Name** (or select **IP Address**).
-3. Set **Server Address**: `http://YOUR_SERVER_IP` (e.g. `192.168.1.100` or public domain).
-4. Set **Server Port**: `8000` (or your configured port).
-5. Save settings. The terminal will establish a heartbeat and begin pushing attendance logs automatically upon face scan.
-
----
-
-## 🐧 24/7 Production Deployment (Linux Systemd)
-
-To run the ADMS receiver continuously on a Debian/Ubuntu Linux server:
-
-1. Create a systemd service unit file:
-```bash
-sudo nano /etc/systemd/system/adms-attendance.service
-```
-
-2. Add the following configuration (adjust paths and user):
-```ini
-[Unit]
-Description=ZKTeco ADMS Attendance Receiver & Flask Dashboard
-After=network.target
-
-[Service]
-User=root
-WorkingDirectory=/opt/zkteco-adms-attendance-dashboard
-ExecStart=/opt/zkteco-adms-attendance-dashboard/venv/bin/gunicorn --bind 0.0.0.0:8000 --workers 2 app:app
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
-3. Enable and start the service:
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable adms-attendance
-sudo systemctl start adms-attendance
-sudo systemctl status adms-attendance
-```
-
----
-
-## 📜 License
-
-Distributed under the MIT License. See `LICENSE` for details.
+Connect this repository to Vercel, configure the environment variables for the intended environment, then deploy. Run `npm run db:migrate` against the target Turso database before using the app. Keep production data separate from test data. The platform admin email/password, database token, session secret, and optional email provider key must remain server-side environment variables.
