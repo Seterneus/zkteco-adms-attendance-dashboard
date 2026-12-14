@@ -1,4 +1,5 @@
 "use client";
+import {LoginProgress} from "@/components/login-progress";
 
 import { CompanyBranding } from "@/components/company-branding";
 import { BrandMark } from "@/components/brand-mark";
@@ -142,6 +143,7 @@ export default function WorkspacePage() {
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "zigtech-employees-template.csv"; anchor.click(); URL.revokeObjectURL(url);
   }
 
+  if (loading && !workspace && !view) return <LoginProgress label={t("جارٍ تحميل مساحة الشركة")} />;
   if (loading && !workspace) return <WorkspaceLoading compact label={t("جارٍ تحميل مساحة الشركة")} />;
   if (!workspace) return <main className="login-screen"><section className="login-card">
     <div className="login-brand"><BrandMark /><span><b>ZIGTech</b><small>TIME ATTENDANCE · COMPANY</small></span></div>
@@ -151,7 +153,7 @@ export default function WorkspacePage() {
       <label>{t("البريد الإلكتروني")}<input name="email" type="email" autoComplete="username" placeholder="admin@company.com" required /></label>
       <label>{t("كلمة المرور")}<input name="password" type="password" autoComplete="current-password" required /></label>
       {error && <p className="error-message" role="alert">{t(error)}</p>}
-      <button className="button primary full" disabled={busy}>{busy ? t("جارٍ تسجيل الدخول…") : t("تسجيل الدخول")}</button>
+      <button className="button primary full" disabled={busy}>{busy ? <LoginProgress compact label={t("جارٍ تسجيل الدخول…")}/> : t("تسجيل الدخول")}</button>
     </form>
     <p className="login-foot">{t("هذه بوابة دخول مسؤولي الشركات. مدير المنصة يستخدم صفحة إدارة المنصة.")}</p>
   </section></main>;
