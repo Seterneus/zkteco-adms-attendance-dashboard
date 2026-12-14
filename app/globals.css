@@ -86,3 +86,19 @@
 .attendance-progress span,.attendance-strip span{transform-origin:left;animation:zt-progress-grow 280ms ease-out both}
 [dir="rtl"] .attendance-progress span,[dir="rtl"] .attendance-strip span{transform-origin:right}
 @media(prefers-reduced-motion:reduce){.zt-admin *,.zt-workspace *{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
+
+/* Authentication feedback only: ordinary navigation stays free of splash screens. */
+.zt-auth-progress{display:grid;place-items:center;min-height:65dvh;padding:24px;color:var(--zt-ink,#252a27)}
+.zt-auth-progress-card{display:grid;justify-items:center;gap:9px;width:min(100%,260px);padding:24px 20px;animation:zt-enter 160ms ease-out both}
+.zt-auth-progress-card strong{font-size:25px;font-weight:600;letter-spacing:-.045em;line-height:1.2}
+.zt-auth-progress-card small{font-size:10px;letter-spacing:.13em;color:var(--zt-muted,#59635a)}
+.zt-auth-progress-card>span:last-child{font-size:12px;color:var(--zt-muted,#59635a)}
+.zt-auth-track{width:112px;height:3px;border-radius:10px;background:var(--zt-line,#dce1d8);overflow:hidden;margin:8px 0 2px}
+.zt-auth-track i{display:block;height:100%;width:42%;border-radius:inherit;background:#82b42d;animation:zt-auth-sweep 760ms ease-in-out infinite}
+.zt-auth-button-progress,.zt-auth-dots{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.zt-auth-dots{gap:3px}.zt-auth-dots i{width:4px;height:4px;border-radius:50%;background:currentColor;animation:zt-auth-dot 600ms ease-in-out infinite alternate}
+.zt-auth-dots i:nth-child(2){animation-delay:100ms}.zt-auth-dots i:nth-child(3){animation-delay:200ms}
+.login-card{animation:zt-enter 160ms ease-out both}
+@keyframes zt-auth-sweep{from{transform:translateX(-110%)}to{transform:translateX(250%)}}
+@keyframes zt-auth-dot{from{opacity:.35;transform:translateY(0)}to{opacity:1;transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.zt-auth-progress-card,.zt-auth-track i,.zt-auth-dots i,.login-card{animation:none!important}}
