@@ -1,4 +1,5 @@
 "use client";
+import {LoginProgress} from "@/components/login-progress";
 
 import { AdmsPanel } from "@/components/adms-panel";
 import { DirectAdmsPanel } from "@/components/direct-adms-panel";
@@ -101,8 +102,8 @@ export default function AdminDashboard() {
     setAuthenticated(false); setCompanies([]);
   }
 
-  if (loading && authenticated===null) return <main aria-busy="true" style={{padding:"16px",color:"#555d56",fontSize:12}}>جاري التحقق من الجلسة…</main>;
-  if (!authenticated) return <main className="login-screen"><section className="login-card"><div className="login-brand"><BrandMark /><span><b>ZIGTech</b><small>TIME ATTENDANCE · PLATFORM</small></span></div><div className="eyebrow">إدارة النظام</div><h1>دخول مدير المنصة</h1><p className="muted">سجّل الدخول لإدارة الشركات ومساحات الحضور.</p><form className="form" onSubmit={login}><label>البريد الإلكتروني<input name="email" type="email" autoComplete="username" required /></label><label>كلمة المرور<input name="password" type="password" autoComplete="current-password" required /></label>{error && <p className="error-message" role="alert">{error}</p>}<button className="button primary full" disabled={busy}>{busy ? "جارٍ التحقق…" : "تسجيل الدخول"}</button></form><p className="login-foot">تُدار بيانات الدخول من إعدادات الخادم الآمنة.</p></section></main>;
+  if (loading && authenticated===null) return <LoginProgress />;
+  if (!authenticated) return <main className="login-screen"><section className="login-card"><div className="login-brand"><BrandMark /><span><b>ZIGTech</b><small>TIME ATTENDANCE · PLATFORM</small></span></div><div className="eyebrow">إدارة النظام</div><h1>دخول مدير المنصة</h1><p className="muted">سجّل الدخول لإدارة الشركات ومساحات الحضور.</p><form className="form" onSubmit={login}><label>البريد الإلكتروني<input name="email" type="email" autoComplete="username" required /></label><label>كلمة المرور<input name="password" type="password" autoComplete="current-password" required /></label>{error && <p className="error-message" role="alert">{error}</p>}<button className="button primary full" disabled={busy}>{busy ? <LoginProgress compact label="جارٍ تسجيل الدخول"/> : "تسجيل الدخول"}</button></form><p className="login-foot">تُدار بيانات الدخول من إعدادات الخادم الآمنة.</p></section></main>;
 
   const now=Date.now();
   const expired=(c:Company)=>Boolean(c.trial_ends_at&&Date.parse(c.trial_ends_at)<now);
