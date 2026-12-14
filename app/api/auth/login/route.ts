@@ -17,6 +17,7 @@ export async function POST(request: Request) {
     });
     return response;
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر إتمام الطلب. تحقق من البيانات والصلاحيات ثم أعد المحاولة." }, { status: 503 });
+    console.error("Authentication unavailable", error instanceof Error ? error.name : "UnknownError");
+    return NextResponse.json({ error: "الخدمة غير متاحة مؤقتًا، يرجى المحاولة لاحقًا." }, { status: 503 });
   }
 }
