@@ -1,4 +1,5 @@
 "use client";
+import {ErrorToast,safeError} from "@/components/error-toast";
 import {LoginProgress} from "@/components/login-progress";
 
 import { CompanyBranding } from "@/components/company-branding";
@@ -46,7 +47,7 @@ export default function WorkspacePage() {
       const response = await fetch("/api/company/me", { cache: "no-store" });
       const body = await response.json();
       if (response.status === 401) { setWorkspace(null); return; }
-      if (!response.ok) throw new Error(body.error || t("تعذر تحميل مساحة الشركة."));
+      if (!response.ok) throw new Error(safeError(response.status));
       if (body.role === "branch_manager") { window.location.replace("/workspace/branch"); return; }
       setWorkspace(body.workspace as Workspace);
       setCanBrand(body.role === 'company_admin');
@@ -54,7 +55,7 @@ export default function WorkspacePage() {
       const endpoints: Array<[string,(body:any)=>void]> = [];
       if(view!=="departments")endpoints.push(["/api/company/branches",b=>setBranches(b.branches as Branch[])]);
       if(view==="employees")endpoints.push(["/api/company/employees",b=>setEmployees(b.employees as Employee[])],["/api/company/departments",b=>setDepartments(b.departments)]);
-      const results=await Promise.allSettled(endpoints.map(async ([url,apply])=>{const response=await fetch(url,{cache:"no-store"});const body=await response.json();if(!response.ok)throw Error(body.error||t("تعذر الاتصال بالنظام."));apply(body)}));
+      const results=await Promise.allSettled(endpoints.map(async ([url,apply])=>{const response=await fetch(url,{cache:"no-store"});const body=await response.json();if(!response.ok)throw Error(safeError(response.status));apply(body)}));
       const failed=results.find(r=>r.status==="rejected");if(failed?.status==="rejected")throw failed.reason;
     } catch (reason) { setError(reason instanceof Error ? reason.message : t("تعذر الاتصال بالنظام.")); }
     finally { setLoading(false); }
@@ -72,7 +73,7 @@ export default function WorkspacePage() {
     try {
       const response = await fetch(url, { method: isEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(form.entries())) });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error || t("تعذر حفظ البيانات."));
+      if (!response.ok) throw new Error(safeError(response.status));
       if (type === "branch") setBranchEditor(false); else setEmployeeEditor(false);
       setNotice(isEditing ? t("تم حفظ التعديلات.") : t("تمت الإضافة بنجاح."));
       await load();
@@ -86,7 +87,7 @@ export default function WorkspacePage() {
     try {
       const response = await fetch(url, { method: "DELETE" });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error || t("تعذر الأرشفة."));
+      if (!response.ok) throw new Error(safeError(response.status));
       setNotice(type === "employee" ? t("تمت أرشفة الموظف.") : t("تمت أرشفة الفرع."));
       await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : t("تعذر الأرشفة.")); }
@@ -100,7 +101,7 @@ export default function WorkspacePage() {
     try {
       const response = await fetch("/api/company/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ company: form.get("company"), email: form.get("email"), password: form.get("password") }) });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error || t("تعذر تسجيل الدخول."));
+      if (!response.ok) throw new Error(safeError(response.status));
       window.dispatchEvent(new Event("zigtech-session"));
       await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : t("تعذر تسجيل الدخول.")); }
@@ -152,7 +153,7 @@ export default function WorkspacePage() {
       <label>{t("رمز الشركة")}<input name="company" autoComplete="organization" placeholder={t("مثال: acme-123abc")} required /><small className="field-help">{t("تجده في «بيانات الشركة» داخل لوحة مدير المنصة.")}</small></label>
       <label>{t("البريد الإلكتروني")}<input name="email" type="email" autoComplete="username" placeholder="admin@company.com" required /></label>
       <label>{t("كلمة المرور")}<input name="password" type="password" autoComplete="current-password" required /></label>
-      {error && <p className="error-message" role="alert">{t(error)}</p>}
+      {error && <ErrorToast error={error} language={language} onClose={()=>setError("")}/>}
       <button className="button primary full" disabled={busy}>{busy ? <LoginProgress compact label={t("جارٍ تسجيل الدخول…")}/> : t("تسجيل الدخول")}</button>
     </form>
     <p className="login-foot">{t("هذه بوابة دخول مسؤولي الشركات. مدير المنصة يستخدم صفحة إدارة المنصة.")}</p>
@@ -168,7 +169,7 @@ export default function WorkspacePage() {
       {loading&&<WorkspaceLoading compact label={t("جارٍ تحميل مساحة الشركة")}/>}
       {!view && <AttendanceOverview branches={branches} />}
       {!view && canBrand && <CompanyBranding language={language} />}
-      {error && <p className="workspace-error" role="alert">{t(error)}</p>}{notice && <p className="ops-notice" role="status">{t(notice)}</p>}
+      {error && <ErrorToast error={error} language={language} onClose={()=>setError("")}/>}{notice && <p className="ops-notice" role="status">{t(notice)}</p>}
       {view==="departments"&&<Departments/>}
       {view === "branches" && <section className="panel branch-panel"><div className="panel-heading"><div><h2>{t("فروع الشركة")}</h2><p>{t("أضف الفروع وحدّث بياناتها. انقل الموظفين والأجهزة قبل أرشفة الفرع.")}</p></div><button className="button primary" onClick={() => setBranchEditor(null)}>{t("+ إضافة فرع")}</button></div>
         <div className="table-scroll"><table><thead><tr><th>{t("اسم الفرع")}</th><th>{t("الرمز")}</th><th>{t("المدينة")}</th><th>{t("الموظفون")}</th><th>{t("الأجهزة")}</th><th>{t("الإجراءات")}</th></tr></thead><tbody>
