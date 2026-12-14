@@ -66,3 +66,23 @@
 .zt-admin .table-tools{flex-wrap:wrap}
 @media(max-width:1050px){.zt-admin .sidebar{width:205px}.zt-admin .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.zt-admin .sidebar{position:static;width:100%;height:auto;display:block;padding:14px}.zt-admin .side-brand{padding:0 0 12px}.zt-admin nav{display:flex;overflow:auto}.zt-admin .side-link{font-size:12px;white-space:nowrap;padding:8px}.zt-admin .side-bottom{display:block;margin-top:8px}.zt-admin .admin-profile{display:none}.zt-admin .topbar{flex-wrap:wrap}.zt-admin .content{padding:14px}.zt-admin .admin-intro{padding:18px}.zt-admin .admin-intro-icon{width:48px;height:48px}.zt-admin .admin-intro-icon svg{width:28px;height:28px}.zt-admin .stat-card{padding:14px}.zt-admin .stat-card strong{font-size:26px}.zt-admin .admin-search{width:100%}}
+
+/* Lightweight motion: compositor-friendly, no JS animation runtime. */
+@keyframes zt-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes zt-chart-grow{from{transform:scaleY(.05);opacity:.6}to{transform:scaleY(1);opacity:1}}
+@keyframes zt-progress-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.zt-admin .admin-intro,.zt-admin .stat-card,.attendance-insight,.attendance-card{animation:zt-enter 180ms ease-out both}
+.zt-admin .stat-card:nth-child(2),.attendance-metrics>:nth-child(2){animation-delay:25ms}
+.zt-admin .stat-card:nth-child(3),.attendance-metrics>:nth-child(3){animation-delay:45ms}
+.zt-admin .stat-card:nth-child(4),.attendance-metrics>:nth-child(4){animation-delay:65ms}
+.zt-admin .stat-card:nth-child(n+5),.attendance-metrics>:nth-child(n+5){animation-delay:80ms}
+.zt-admin .modal-backdrop,.zt-workspace .modal-backdrop{backdrop-filter:none}
+.zt-admin .modal,.zt-workspace .modal{animation:zt-enter 140ms ease-out both}
+.zt-admin .button,.zt-workspace .button,.zt-admin .side-link,.zt-workspace .zt-sidebar nav a{transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease,transform 120ms ease}
+.zt-admin .button:active:not(:disabled),.zt-workspace .button:active:not(:disabled){transform:scale(.98)}
+.zt-admin .stat-card,.attendance-click{transition:transform 150ms ease,border-color 150ms ease}
+@media(hover:hover) and (pointer:fine){.attendance-click:hover,.zt-admin .stat-card:hover{transform:translateY(-2px)}}
+.attendance-bar{transform-origin:bottom;animation:zt-chart-grow 300ms ease-out both}
+.attendance-progress span,.attendance-strip span{transform-origin:left;animation:zt-progress-grow 280ms ease-out both}
+[dir="rtl"] .attendance-progress span,[dir="rtl"] .attendance-strip span{transform-origin:right}
+@media(prefers-reduced-motion:reduce){.zt-admin *,.zt-workspace *{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
