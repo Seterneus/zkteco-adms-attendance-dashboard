@@ -72,7 +72,7 @@ export function WorkspaceFrame({ children }: { children: React.ReactNode }) {
     void loadIdentity();
     window.addEventListener("zigtech-session", loadIdentity);
     return () => { controller.abort(); window.removeEventListener("zigtech-session", loadIdentity); };
-  }, [pathname]);
+  }, []);
 
   const view = search.get("view") || (pathname === "/workspace/operations" ? "devices" : "");
   const branchMode = identity?.role === "branch_manager";
