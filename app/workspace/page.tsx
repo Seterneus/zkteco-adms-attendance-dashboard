@@ -50,19 +50,14 @@ export default function WorkspacePage() {
       setWorkspace(body.workspace as Workspace);
       setCanBrand(body.role === 'company_admin');
       setCanManage(['company_admin','hr'].includes(body.role));
-      const dep=await fetch('/api/company/departments',{cache:'no-store'});if(dep.ok)setDepartments((await dep.json()).departments);
-      const [branchResponse, employeeResponse] = await Promise.all([
-        fetch("/api/company/branches", { cache: "no-store" }),
-        fetch("/api/company/employees", { cache: "no-store" }),
-      ]);
-      const [branchBody, employeeBody] = await Promise.all([branchResponse.json(), employeeResponse.json()]);
-      if (!branchResponse.ok) throw new Error(branchBody.error || t("تعذر تحميل الفروع."));
-      if (!employeeResponse.ok) throw new Error(employeeBody.error || t("تعذر تحميل الموظفين."));
-      setBranches(branchBody.branches as Branch[]);
-      setEmployees(employeeBody.employees as Employee[]);
+      const endpoints: Array<[string,(body:any)=>void]> = [];
+      if(view!=="departments")endpoints.push(["/api/company/branches",b=>setBranches(b.branches as Branch[])]);
+      if(view==="employees")endpoints.push(["/api/company/employees",b=>setEmployees(b.employees as Employee[])],["/api/company/departments",b=>setDepartments(b.departments)]);
+      const results=await Promise.allSettled(endpoints.map(async ([url,apply])=>{const response=await fetch(url,{cache:"no-store"});const body=await response.json();if(!response.ok)throw Error(body.error||t("تعذر الاتصال بالنظام."));apply(body)}));
+      const failed=results.find(r=>r.status==="rejected");if(failed?.status==="rejected")throw failed.reason;
     } catch (reason) { setError(reason instanceof Error ? reason.message : t("تعذر الاتصال بالنظام.")); }
     finally { setLoading(false); }
-  }, [t]);
+  }, [t,view]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -147,7 +142,7 @@ export default function WorkspacePage() {
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "zigtech-employees-template.csv"; anchor.click(); URL.revokeObjectURL(url);
   }
 
-  if (loading) return <WorkspaceLoading label={t("جارٍ تحميل مساحة الشركة")} />;
+  if (loading && !workspace) return <WorkspaceLoading compact label={t("جارٍ تحميل مساحة الشركة")} />;
   if (!workspace) return <main className="login-screen"><section className="login-card">
     <div className="login-brand"><BrandMark /><span><b>ZIGTech</b><small>TIME ATTENDANCE · COMPANY</small></span></div>
     <div className="eyebrow">{t("بوابة مسؤول الشركة")}</div><h1>{t("تسجيل دخول الشركة")}</h1><p className="muted">{t("هذه الصفحة مخصصة لمسؤول الشركة لإدارة الفروع والموظفين والحضور.")}</p>
@@ -167,7 +162,8 @@ export default function WorkspacePage() {
 
   const visibleEmployees=employees.filter(e=>(!departmentFilter||e.department===departmentFilter)&&(!branchFilter||e.branch_id===branchFilter)&&[e.name,e.employee_code,e.email||""].join(" ").toLowerCase().includes(employeeSearch.trim().toLowerCase()));
   return <main className="workspace-shell">
-    <section className="workspace-content">
+    <section className="workspace-content" aria-busy={loading}>
+      {loading&&<WorkspaceLoading compact label={t("جارٍ تحميل مساحة الشركة")}/>}
       {!view && <AttendanceOverview branches={branches} />}
       {!view && canBrand && <CompanyBranding language={language} />}
       {error && <p className="workspace-error" role="alert">{t(error)}</p>}{notice && <p className="ops-notice" role="status">{t(notice)}</p>}
