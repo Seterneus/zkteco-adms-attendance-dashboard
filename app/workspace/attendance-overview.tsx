@@ -45,7 +45,10 @@ export default function AttendanceOverview({ branches }: { branches: ReadonlyArr
 
   useEffect(() => {
     const controller = new AbortController();
+    let inFlight=false;
     async function load() {
+      if(inFlight||controller.signal.aborted)return;
+      inFlight=true;
       setRefreshing(true);
       try {
         const query = new URLSearchParams(branch ? { branch } : {});
@@ -55,7 +58,7 @@ export default function AttendanceOverview({ branches }: { branches: ReadonlyArr
         if (!controller.signal.aborted) setState({ branch, overview });
       } catch {
         if (!controller.signal.aborted) setState(old=>old?.branch===branch&&old.overview?{...old,error:true}:{branch,error:true});
-      } finally {if(!controller.signal.aborted)setRefreshing(false);}
+      } finally {inFlight=false;if(!controller.signal.aborted)setRefreshing(false);}
     }
     void load();
     const interval=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},60000);
